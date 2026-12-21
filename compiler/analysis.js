@@ -43,7 +43,11 @@ let studyPlan,studyTasks,topicRanking;
 function updateStudyPlan(){
  topicRanking=analyzeCoding(state.coding);
  studyPlan=buildStudyPlan(topicRanking);
- studyTasks=studyPlan.flatMap(d=>d.tasks)
+ studyTasks=studyPlan.flatMap(d=>d.tasks);
+ const log=recordForecast(studyPlan,today(),localDay(),state.planLog);
+ if(JSON.stringify(log)!==JSON.stringify(state.planLog)){
+  state.planLog=log;save()
+ }
 }
 function topicCard(){
  const weak=topicRanking.filter(r=>r.weak),tested=topicRanking.filter(r=>r.rate!==null);
@@ -71,7 +75,7 @@ function topicAnalysis(){
    ${button('coding','Open coding mock','btn primary')}`);
   return
  }
- const drillRows=picks.map(t=>button('focus-task:'+t.id,`<span class="flex">${esc(t.title)}<small>${fmt(date(t.day),false)} · ${t.tag} · ${t.min} min</small></span>${ic(done(t)?'circle-check':'chevron-right',17)}`,'linkrow')).join('');
+ const drillRows=picks.map(t=>button('focus-task:'+t.id,`<span class="flex">${esc(t.title)}<small>${fmt(date(plannedDay(t)),false)} · ${t.tag} · ${t.min} min</small></span>${ic(done(t)?'circle-check':'chevron-right',17)}`,'linkrow')).join('');
  modal('Coding topic analysis',`<div class="flow topic-report">
  <div class="note flow"><h3>${weak.length?'Priority · '+weak[0].title:'All tested topics are at 80% or above'}</h3>
  <p>${weak.length?`${weak[0].rate}% weighted pass rate · ${weak[0].recent.length} recent result${weak[0].recent.length===1?'':'s'}. ${weak[0].unanswered?'No solution was submitted. Try a drill to practise this topic.':'Most common issue · '+weak[0].issue+'.'}`:'New scores can change your priorities.'}</p>

@@ -370,3 +370,16 @@ dialog:has(.workbench){width:min(1220px,96vw);max-height:94dvh}
  .plan-optional summary{padding:14px 16px}
  .hero .meta{flex-wrap:wrap}
 }
+
+.backlog-summary{border:1px solid var(--line);border-radius:10px;padding:10px 14px;background:var(--card);font-size:13px;gap:9px}
+.backlog-summary>span{display:flex;gap:8px;align-items:center;min-width:0}
+.backlog-summary svg{color:var(--accent)}
+.backlog-summary .chip{flex:none}
+.plan-summary .backlog-summary{margin-top:4px}
+.backlog-list .linkrow{padding:13px 2px;font-size:14px}
+.backlog-list p{font-size:14px;margin-top:8px}
+@media(max-width:600px){
+ .backlog-summary{padding:8px 10px;font-size:12px}
+ .backlog-summary .chip{padding:5px 8px;font-size:12px}
+ .backlog-summary>span svg{display:none}
+}

@@ -10,6 +10,14 @@ Set the expected exam date in **Settings & backup**. The planner uses your recen
 
 The score is a practice estimate. It remains provisional until three graded coding mocks cover at least four topics within the latest five attempts. The plan keeps the final two days light and stops scheduling new work on the target date.
 
+### Missed study days
+
+Unfinished required exercises carry forward automatically. Open **Backlog** in the daily plan or roadmap to see new dates and tasks on hold. The planner prioritises weak coding topics, flagged work, existing drafts and high-priority exercises. It uses available time or moves an untouched exercise of equal or lower priority into optional practice. Each exercise keeps its original ID, draft and notes. A completed catch-up keeps its time slot for the rest of the day.
+
+The daily catch-up limit is two tasks within 60 minutes below 70 readiness or before the first score. At 70+ or during the final week it is one task within 45 minutes. Coding mock days allow one task within 30 minutes. Full simulations and the last two days before the exam are protected. Timed mocks and spaced reviews keep their own schedules.
+
+The saved forecast covers days when the app is closed. For older dates without a forecast, the planner estimates required tasks from the original course plan.
+
 ## Save and move progress
 
 Use **Sign in** on the live dashboard with your personal sign-in code. Start on the device with your progress, wait for **Synced**, then sign in on the second device with the same code. Open **Settings & backup → Cloud sync** to sync immediately or sign out. This deployment has one private account. Keep the code in a password manager. It is also the key to your encrypted save.

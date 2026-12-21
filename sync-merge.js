@@ -2,9 +2,9 @@
 // Local appearance, navigation and focus timer remain device specific.
 // Exam clocks live in coding.current and always travel with the drafts.
 function studySnapshot(s){
- const {version,exam,data,notes,mocks}=s;
+ const {version,exam,data,notes,mocks,planLog={}}=s;
  const {current=null,history=[],revisions={}}=s.coding||{};
- return JSON.parse(JSON.stringify({version,exam,data,notes,mocks,coding:{current,history,revisions}}))
+ return JSON.parse(JSON.stringify({version,exam,data,notes,mocks,planLog,coding:{current,history,revisions}}))
 }
 function validSnapshot(snapshot){
  return snapshot&&valid({...defaults(),...snapshot})&&snapshot.coding&&
@@ -63,6 +63,7 @@ function mergeStudy(base,device,cloud,prefer=''){
  // A submitted mock must not restart on another device.
  if(current&&attempts.some(a=>a.start===current.start))current=null;
  const merged=JSON.parse(JSON.stringify({
+  planLog:mergeForecasts(base.planLog,device.planLog,cloud.planLog),
   version:1,exam:choose(base.exam,device.exam,cloud.exam,'Exam target'),
   notes:merge(base.notes,device.notes,cloud.notes,'Session notes'),
   data:merge(base.data,device.data,cloud.data,'Study tasks or drafts'),

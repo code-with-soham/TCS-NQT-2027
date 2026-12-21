@@ -11,7 +11,7 @@ const app=vm.createContext({
  iso:d=>d.toISOString().slice(0,10),dayNo:s=>(Date.parse(s)-start)/86400000,
  pad:i=>String(i).padStart(2,'0')
 });
-for(const name of ['curriculum',...['mock-bank','mock','spacing','revision','topic-drills','adaptive-bank','adaptive','analysis','readiness','planner'].map(x=>'compiler/'+x)]){
+for(const name of ['curriculum',...['mock-bank','mock','spacing','revision','topic-drills','adaptive-bank','adaptive','analysis','readiness','planner','backlog'].map(x=>'compiler/'+x)]){
  const file=path.join(__dirname,'../',name+'.js');
  vm.runInContext(fs.readFileSync(file,'utf8'),app,{filename:file})
 }
@@ -79,4 +79,92 @@ test('due reviews take priority, and a submitted mock counts automatically',()=>
  const active=plan(70,20,0,0,{items,coding:{current:{paper:2},history:[attempt]}})[0];
  assert.equal(active.run[0].kind,'mock');
  assert.equal(active.run[0].complete,false)
+});
+
+test('sync keeps the most recent forecast per day and accepts older saves',()=>{
+ const older=app.recordForecast(plan(40),0,0);
+ const newer=app.recordForecast(plan(75,23,2,1,{log:older}),2,2,older);
+ assert.ok(app.validPlanLog(undefined));
+ assert.ok(app.validPlanLog(newer));
+ const merged=app.mergeForecasts({},newer,older);
+ assert.equal(merged[0].from,0);
+ assert.equal(merged[2].from,2);
+ assert.equal(merged[3].from,2);
+ assert.ok(app.validPlanLog(merged));
+ merged[2].carry=['2-0'];
+ assert.equal(app.validPlanLog(merged),false)
+});
+test('closed days carry only the recorded requirements and keep original IDs',()=>{
+ const seed=plan(40);
+ const log=app.recordForecast(seed,0,0);
+ const drill=seed[0].extra[0];
+ const optional=seed[0].optional[0];
+ records[log[0].ids.at(-1)]={done:true};
+ try{
+  const schedule=plan(40,23,3,2,{log});
+  const all=schedule.backlog.pending.map(t=>t.id);
+  assert.ok(!all.includes(optional.id));
+  assert.ok(!all.includes(log[0].ids.at(-1)));
+  assert.ok(all.includes(drill.id));
+  assert.equal(schedule.flatMap(d=>d.tasks).filter(t=>t.id===drill.id).length,1);
+  assert.equal(schedule.flatMap(d=>d.carry).filter(t=>t.id===drill.id).length,1);
+  assert.equal(schedule.flatMap(d=>d.carry).find(t=>t.id===drill.id).day,0)
+ }finally{delete records[log[0].ids.at(-1)]}
+});
+test('long absences never duplicate tasks, override protected steps or exceed time limits',()=>{
+ for(const now of [1,6,15,28,39,43]){
+  for(const score of [null,45,70,90]){
+   for(const target of [now+1,now+5,now+16,44]){
+    const seed=plan(score,target);
+    const log=app.recordForecast(seed,0,0);
+    const schedule=plan(score,target,now,now-1,{log});
+    const ids=schedule.flatMap(d=>d.carry.map(t=>t.id));
+    assert.equal(ids.length,new Set(ids).size);
+    assert.equal(ids.length+schedule.backlog.waiting.length,schedule.backlog.pending.length);
+    for(const d of schedule.slice(now)){
+     const used=d.run.reduce((n,t)=>n+t.min,0);
+     assert.ok(used<=d.policy.budget||d.full&&used<=190);
+     if(d.left<=2||d.full)assert.equal(d.carry.length,0);
+     if(d.left<=7||score>=70||d.graded)assert.ok(d.carry.length<=1);
+     const cost=d.carry.reduce((n,t)=>n+t.min,0);
+     assert.ok(cost<=(d.graded?30:d.left<=7||score>=70?45:60));
+     for(const t of d.carry)assert.ok(d.run.includes(t)&&t.day<now);
+     for(const t of d.extra)assert.ok(!d.carry.includes(t))
+    }
+   }
+  }
+ }
+});
+test('completion uses the existing slot without putting a new task in its place',()=>{
+ const log={0:{ids:['0-0','0-3','0-4'],carry:[],from:0}};
+ const days=plan(75,23,1,0,{log});
+ const t=days[1].carry[0];
+ assert.ok(t);
+ const nextLog=app.recordForecast(days,1,1,log);
+ records[t.id]={done:true,opened:true};
+ try{
+  const after=plan(75,23,1,0,{log:nextLog});
+  assert.equal(after[1].carry.length,1);
+  assert.equal(after[1].carry[0].id,t.id);
+  assert.ok(!after.backlog.pending.some(x=>x.id===t.id));
+  assert.ok(!plan(75,23,2,0,{log:nextLog}).flatMap(d=>d.carry).some(x=>x.id===t.id))
+ }finally{delete records[t.id]}
+});
+test('flagged tasks outrank routine work and protected drafts cannot get displaced',()=>{
+ const log={0:{ids:['0-0','0-3','0-4'],carry:[],from:0}};
+ records['0-4']={review:true};
+ records['1-4']={opened:true,answer:'saved'};
+ try{
+  const d=app.buildStudyPlan([],1,{now:1,target:23,log,items:[],
+   coding:{history:[{submitted:at(0)}]},metric:{score:75,accuracy:90}})[1];
+  assert.equal(d.carry[0].id,'0-4');
+  assert.ok(d.run.some(t=>t.id==='1-4'))
+ }finally{delete records['0-4'];delete records['1-4']}
+});
+test('backlog adapts when approaching exam day and returns if the date moves out',()=>{
+ const log=app.recordForecast(plan(40),0,0);
+ const final=plan(40,8,6,5,{log});
+ assert.ok(final.backlog.pending.length>0);
+ assert.equal(final.backlog.waiting.length,final.backlog.pending.length);
+ assert.ok(plan(40,27,6,5,{log}).backlog.waiting.length<final.backlog.waiting.length)
 });

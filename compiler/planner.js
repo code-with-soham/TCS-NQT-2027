@@ -31,13 +31,13 @@ function reviewStep(row){
  return {kind:'review',title:x.q.title,complete,min:15,action:(complete?'retry-history:':'retry-question:')+x.id,
   detail:'Day '+reviewDays[round]+' review · '+(complete?score+'/50':x.record?.pending?'Grading…':status==='due'?'Due now':'Planned')}
 }
-function buildStudyPlan(ranking,first=today(),options={}){
+function baseStudyPlan(ranking,first=today(),options={}){
  const {now=localDay(),target=dayNo(state.exam),coding=state.coding,items=revisionItems(coding),
   metric=assessCoding(coding,items)}=options;
  const schedule=days.map((d,index)=>({...d,index,tasks:[...d.tasks],extra:[],optional:[]}));
  const free=new Set(topicDrills);
  for(const t of topicDrills){
-  const i=data(t).assignedDay;
+  const i=data(t).assignedDay??options.reserved?.get(t.id);
   if(Number.isInteger(i)&&schedule[i]){
    schedule[i].extra.push({...t,day:i});free.delete(t)
   }
@@ -185,12 +185,13 @@ function planSummary(d){
  <div class="between"><b>${d.policy.phase}</b>${button('plan-info','Why this plan?','chip')}</div>
  <div class="plan-goal"><b>${score}</b><span>${until} · ${fmt(new Date(state.exam+'T12:00'),false)}</span></div>
  <p>${esc(advice.join(' '))}</p>
+ ${backlogSummary(d)}
  ${d.moreReviews>0&&d.left>0?button('smart',d.moreReviews+' more reviews in Smart revision','chip'):''}
  </div>`
 }
 function planRows(d){
  const steps=d.run.map(t=>{
-  if(!t.kind)return taskRow(t);
+  if(!t.kind)return taskRow(t,false,d.carry.includes(t));
   const future=d.index>today()&&!t.complete;
   const icon=t.complete?'circle-check':t.kind==='mock'?'timer':'rotate-ccw';
   return button('planned:'+d.run.indexOf(t),`<span class="tile t0">${ic(icon,19)}</span>
@@ -231,9 +232,10 @@ function planInfo(){
  <h3>Daily workload</h3>
  <p>The next three days prioritise your lowest topic scores. Each day can include up to two 20-minute drills. Started drills keep their dates. Timed papers and spaced reviews replace exercises to make room.</p>
  <p>Allow 15 minutes per spaced review. The first three fit into most days. Extra reviews remain in Smart revision. Complete the scheduled steps to finish your daily plan. Optional practice stays accessible.</p>
+ <p>Missed tasks use spare time or replace an untouched exercise. Optional practice stays optional. Timed mocks and spaced reviews follow their own schedules.</p>
  <p>Only graded mocks and hidden-test retries change readiness. Checking off a task tracks practice.</p>
  <h3>Upcoming sessions</h3>
- ${studyPlan.slice(day,day+7).filter(x=>!x.archive&&x.left>=0).map(x=>button('day:'+x.index,`<span class="flex">${fmt(date(x.index),false)} · ${x.policy.phase}<small>${x.run.filter(t=>t.kind||t.skill).map(t=>esc(t.title)).join(' · ')||x.name}</small></span>${x.run.length?duration(plannedMinutes(x)):'Optional'}${ic('chevron-right',16)}`,'linkrow')).join('')||'<p>Update your target date to see new sessions.</p>'}
+ ${studyPlan.slice(day,day+7).filter(x=>!x.archive&&x.left>=0).map(x=>button('day:'+x.index,`<span class="flex">${fmt(date(x.index),false)} · ${x.policy.phase}<small>${x.run.filter(t=>t.kind||t.skill||x.carry.includes(t)).map(t=>esc(t.title)).join(' · ')||x.name}</small></span>${x.run.length?duration(plannedMinutes(x)):'Optional'}${ic('chevron-right',16)}`,'linkrow')).join('')||'<p>Update your target date to see new sessions.</p>'}
  </div>`)
 }
 document.addEventListener('click',e=>{

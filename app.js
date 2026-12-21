@@ -24,9 +24,10 @@ function valid(s){
  const record=o=>o&&Object.getPrototypeOf(o)===Object.prototype;
  const strings=o=>record(o)&&Object.values(o).every(v=>typeof v==='string');
  const dateOK=v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v)&&iso(new Date(v+'T12:00'))===v;
- return record(s)&&validCoding(s.coding)&&s.version===1&&['dark','light'].includes(s.theme)&&dateOK(s.exam)&&strings(s.notes)&&record(s.data)&&
+ return record(s)&&validPlanLog(s.planLog)&&validCoding(s.coding)&&s.version===1&&['dark','light'].includes(s.theme)&&dateOK(s.exam)&&strings(s.notes)&&record(s.data)&&
  Object.entries(s.data).every(([k,v])=>record(v)&&(drillById.has(k)?Number.isInteger(v.assignedDay)&&!!days[v.assignedDay]:tasks.some(t=>t.id===k))&&Object.entries(v).every(([field,x])=>{
   if(field==='assignedDay')return drillById.has(k);
+  if(field==='completedDay')return Number.isInteger(x)&&!!days[x];
   if(['done','review','opened'].includes(field))return typeof x==='boolean';
   if(field==='attempts')return Number.isInteger(x)&&x>=0&&x<=99999;
   return ['code','answer','note','stdin','expected'].includes(field)&&typeof x==='string';
@@ -79,11 +80,11 @@ function navigate(key,selected,mode=''){
  history.replaceState(null,'','#'+key);render();scrollTo(0,0)
 }
 function heading(title,right=''){return `<div class="heading between"><h1>${title}</h1>${right}</div>`}
-function taskRow(t,showDate=false){
+function taskRow(t,showDate=false,carry=false){
  const ok=done(t);
  return `<div class="task ${ok?'done':''}">${button('toggle:'+t.id,ok?ic('check',15):'','square',(ok?'Reopen ':'Complete ')+t.title)}
  ${button('task:'+t.id,`<span class="tile t${t.type}">${ic(glyphs[t.type],21)}</span>
- <span class="flex"><span>${t.title}</span> ${data(t).review?ic('bookmark',13):''}<small>${showDate?'Day '+pad(t.day+1)+' · ':''}${t.skill?'<b class="accent">Targeted</b>':categories[t.type]} · ${t.tag}</small></span>
+ <span class="flex"><span>${t.title}</span> ${data(t).review?ic('bookmark',13):''}<small>${taskDateLabel(t,showDate,carry)}${t.skill?'<b class="accent">Targeted</b>':categories[t.type]} · ${t.tag}</small></span>
  <span class="duration row">${ic('clock',15)}${t.min} min</span>${ic('chevron-right',17)}`,'taskbtn')}</div>`;
 }
 function dashboard(){
@@ -135,8 +136,8 @@ function targetCard(){
 function roadmap(){
  const items=revisionItems();
  return heading('Study roadmap',button('today','Today '+ic('arrow-right',16)))+`<div class="flow"><p>The forecast updates with your readiness, weak topics and exam date. Open a day to see its priorities. Past dates show the course checklist.</p>
- ${targetCard()}<section class="card">${studyPlan.map((d,i)=>`<button class="planrow" data-act="day:${i}">
- <b class="${i===today()?'accent':'muted'}">Day ${pad(i+1)}</b><span class="flex">${planTitle(d)}<small>${fmt(date(i),false)} · ${d.archive?d.phase:d.policy.phase} · ${d.run.length?duration(plannedMinutes(d)):'Optional'}${d.graded?' · Timed mock':''}${d.run.filter(t=>t.skill).length?' · '+d.run.filter(t=>t.skill).length+' targeted':''}${iso(date(i))===state.exam?' · Target date':''}${roadmapReviews(i,items)}</small></span>
+ ${targetCard()}${backlogSummary(studyPlan[today()])}<section class="card">${studyPlan.map((d,i)=>`<button class="planrow" data-act="day:${i}">
+ <b class="${i===today()?'accent':'muted'}">Day ${pad(i+1)}</b><span class="flex">${planTitle(d)}<small>${fmt(date(i),false)} · ${d.archive?d.phase:d.policy.phase} · ${d.run.length?duration(plannedMinutes(d)):'Optional'}${d.graded?' · Timed mock':''}${d.carry.length?' · '+d.carry.length+' catch-up':''}${d.run.filter(t=>t.skill).length?' · '+d.run.filter(t=>t.skill).length+' targeted':''}${iso(date(i))===state.exam?' · Target date':''}${roadmapReviews(i,items)}</small></span>
  ${!d.run.length?'':plannedCount(d)===d.run.length?ic('circle-check'):`<small>${plannedCount(d)} / ${d.run.length}</small>`}${ic('chevron-right',16)}</button>`).join('')}</section></div>`
 }
 function toolbar(options,placeholder){
@@ -210,7 +211,7 @@ function results(){
 }
 function progress(){
  const completed=studyTasks.filter(done);
- const studied=new Set(completed.map(t=>t.day));
+ const studied=new Set(completed.map(t=>data(t).completedDay??t.day));
  const recordDay=a=>{
   const index=localDay(a.submitted);
   if(days[index])studied.add(index)
@@ -255,9 +256,9 @@ function aptitude(t){
 }
 function openTask(t){
  active=t;set(t,'opened',true);
- const d=studyPlan[t.day],idx=d.run.findIndex(item=>item.id===t.id);
+ const d=studyPlan[plannedDay(t)],idx=d.run.findIndex(item=>item.id===t.id);
  const info=t.skill?`<div class="note">Targeted practice · ${t.tag} · ${t.min} min</div>`:d.mock?`<div class="note">For a full simulation, pair 100 minutes of aptitude with a 90-minute graded coding mock. The PDF problems are available for extra practice.</div>`:'';
- const intro=`<div class="between"><span class="badge">Day ${pad(t.day+1)} · ${categories[t.type]}</span><small>${idx<0?'Optional practice':(idx+1)+' of '+d.run.length}</small></div>
+ const intro=`<div class="between"><span class="badge">${d.carry.includes(t)?'Catch-up · ':''}Day ${pad(d.index+1)} · ${categories[t.type]}</span><small>${idx<0?'Optional practice':(idx+1)+' of '+d.run.length}</small></div>
  ${taskTimer(t.min)}
  ${info}`;
  const notes=`<label>Notes & mistakes<textarea data-field="note" placeholder="Record an edge case, a mistake or a shortcut…">${esc(data(t).note)}</textarea></label>`;
@@ -334,7 +335,12 @@ function download(filename,content,type){
  const a=document.createElement('a'),url=URL.createObjectURL(new Blob([content],{type}));
  a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),5000)
 }
-function toggle(t){set(t,'done',!done(t));render()}
+function toggle(t){
+ const complete=!done(t);
+ if(complete&&t.day<today())(state.data[t.id]??={}).completedDay=today();
+ else delete data(t).completedDay;
+ set(t,'done',complete);render()
+}
 document.addEventListener('click',e=>{
  const link=e.target.closest('a[href^="#"]');
  if(link){e.preventDefault();navigate(link.hash.slice(1));return}
@@ -371,10 +377,10 @@ document.addEventListener('click',e=>{
   case 'flag':set(active,'review',!data(active).review);el.innerHTML=flagLabel(active);el.classList.toggle('accent',!!data(active).review);render();break;
   case 'complete':{
    toggle(active);
-   const d=studyPlan[active.day],list=d.run;
+   const d=studyPlan[plannedDay(active)],list=d.run;
    const idx=list.findIndex(t=>t.id===active.id);
    const next=idx>=0&&list.slice(idx+1).find(t=>!stepDone(t));
-   if(done(active)&&next&&view==='today')openPlanStep(d,next);
+   if(done(active)&&next&&view==='today'&&d.index===day)openPlanStep(d,next);
    else $('dialog').close();
    break
   }
