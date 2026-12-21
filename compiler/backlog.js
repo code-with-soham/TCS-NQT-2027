@@ -20,7 +20,7 @@ function recordForecast(schedule,first,now,previous={}){
  for(const d of schedule.slice(first)){
   log[d.index]={from:Math.max(-1,Math.min(now,first)),
    ids:d.run.filter(t=>!t.kind&&t.day===d.index).map(t=>t.id),
-   carry:d.carry.map(t=>t.id)}
+   carry:d.carry.slice(0,2).map(t=>t.id)}
  }
  return log
 }
@@ -36,7 +36,7 @@ function mergeForecasts(base={},device={},cloud={}){
  return result
 }
 function catchupPolicy(d){
- if(d.archive||d.left<=2||d.full||d.run.some(t=>t.type===5))return {max:0,minutes:0};
+ if(d.archive||d.blocked||d.left<=2||d.full||d.run.some(t=>t.type===5))return {max:0,minutes:0};
  if(d.graded)return {max:1,minutes:30};
  if(d.left<=7||d.policy.maintain)return {max:1,minutes:45};
  const rebuild=!d.metric||d.metric.score<70;
@@ -87,7 +87,7 @@ function fitCatchup(d,task,ranking){
 function rescheduleMissed(schedule,first,ranking,log,original){
  const past=new Map();
  for(const d of schedule){
-  d.carry=[];
+  d.carry=d.run.filter(t=>!t.kind&&t.day<d.index);
   if(!d.archive)continue;
   const ids=log[d.index]?.ids||original[d.index].run.filter(t=>!t.kind).map(t=>t.id);
   for(const t of d.tasks){
@@ -102,7 +102,7 @@ function rescheduleMissed(schedule,first,ranking,log,original){
  if(saved?.from===first){
   for(const id of saved.carry){
    const t=past.get(id);
-   if(t&&(done(t)||data(t).opened)&&fitCatchup(current,t,ranking))waiting.delete(id)
+   if(t&&!current.carry.includes(t)&&(done(t)||data(t).opened)&&fitCatchup(current,t,ranking))waiting.delete(id)
   }
  }
  for(const d of schedule.slice(first)){
@@ -125,11 +125,17 @@ function buildStudyPlan(ranking,first=today(),options={}){
  for(let i=0;i<first;i++){
   for(const id of log[i]?.ids||[])if(drillById.has(id)&&!reserved.has(id))reserved.set(id,i)
  }
- const schedule=baseStudyPlan(ranking,first,{...options,reserved});
+ const minutes=Object.hasOwn(options,'minutes')?options.minutes:state.availability?.[iso(new Date())];
+ const schedule=baseStudyPlan(ranking,first,{...options,minutes,reserved});
  const missing=schedule.slice(0,first).some(d=>!log[d.index]);
  const original=missing?baseStudyPlan([],0,{now:0,target:options.target??dayNo(state.exam),
   coding:{history:[]},items:[],metric:null}):null;
  schedule.backlog=rescheduleMissed(schedule,first,ranking,log,original);
+ const d=schedule[first];
+ if(d.available>0&&d.left>0&&!d.run.length&&!d.blocked){
+  const task=d.tasks.find(t=>t.type===0&&t.min===30)||d.tasks.find(t=>t.type===0);
+  if(task)d.run.push(warmupStep(task,Math.min(29,d.budget)))
+ }
  return schedule
 }
 

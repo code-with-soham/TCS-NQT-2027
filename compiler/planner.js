@@ -25,6 +25,14 @@ function mockStep(attempt,active,adaptive){
   action:adaptive?'adaptive':'coding',detail:attempt?examScore(attempt)+'/100 · View results':
    active?'Resume your saved answers':adaptive?'Two questions from your weakest topics':'Two questions · Choose a new paper'}
 }
+function warmupStep(task,min){
+ return {kind:'warmup',task,min,title:'Coding warm-up',detail:task.title+' · Plan an approach and test an edge case',
+  complete:!!data(task).warmup}
+}
+function retryStep(x,complete){
+ return {kind:'retry',min:20,title:x.q.title,complete,action:(complete?'retry-history:':'retry-question:')+x.id,
+  detail:complete?'Practice retry · '+x.score+'/50':'Practice retry · Five hidden tests'}
+}
 function reviewStep(row){
  const {x,status,round,score}=row;
  const complete=status==='done';
@@ -68,11 +76,15 @@ function baseStudyPlan(ranking,first=today(),options={}){
   const rows=dailyReviews(i,items,now);
   const reviews=rows.slice().sort((a,b)=>Number(b.status==='done')-Number(a.status==='done'));
   // Keep a stable amount of review time even as individual retries are graded.
+  const custom=i===first&&Number.isInteger(options.minutes);
+  d.available=custom?options.minutes:null;
   const reviewLimit=left===1?2:3;
-  const slots=reviews.slice(0,reviewLimit).map(reviewStep);
-  d.moreReviews=reviews.filter(r=>r.status!=='done').length-slots.filter(r=>!r.complete).length;
+  const dueCount=reviews.filter(r=>r.status!=='done').length;
+  d.moreReviews=dueCount;
+  d.run=[];
   if(left<=0){
-   d.run=active?[mockStep(null,active,false)]:[];
+   d.budget=0;
+   if(active&&!custom)d.run.push(mockStep(null,active,false));
    attach();continue
   }
   // Forecast later mock slots from the latest real or planned assessment.
@@ -81,29 +93,54 @@ function baseStudyPlan(ranking,first=today(),options={}){
   const nextFull=days[i+1]?.mock&&left>3;
   const due=gap>=policy.cadence||left===3&&gap>=2;
   const scheduled=left>2&&(full&&gap>=2||due&&(!nextFull||!Number.isFinite(previous)));
-  const mock=!!(active||attempt||scheduled);
   const adaptive=active?active.mode==='adaptive':attempt?attempt.mode==='adaptive':!!metric&&!metric.provisional&&weak.length>0;
-  if(mock)previous=at;
-  d.graded=mock;
-  d.full=full&&mock&&left>7;
-  d.budget=d.full?190:policy.budget;
-  d.run=[];
-  const add=(step,required=false)=>{
-   if(!step||d.run.includes(step)||!required&&plannedMinutes(d)+step.min>d.budget)return;
+  const timed=mockStep(active?null:attempt,active,adaptive);
+  const committed=!!(active||attempt);
+  const normal=full&&(committed||scheduled)&&left>7?190:policy.budget;
+  d.budget=custom?Math.min(d.available,left<=7?policy.budget:Infinity):normal;
+  const add=step=>{
+   if(!step||d.run.includes(step)||plannedMinutes(d)+step.min>d.budget)return;
    d.run.push(step)
   };
-  const timed=mock?mockStep(active?null:attempt,active,adaptive):null;
-  if(active)add(timed,true);
-  if(mock&&left<=2){
+  const slots=reviews.slice(0,reviewLimit).map(reviewStep);
+  const retries=i===first?items.filter(x=>x.latest?.kind==='Retry'&&localDay(x.latest.submitted)===at):[];
+  if(committed)previous=at;
+  if(custom){
+   // Treat the input as a total for the day. Already finished tasks, reviews
+   // and any running paper reserve time before we choose new work.
+   const carry=schedule.slice(0,i).flatMap(x=>x.tasks).filter(t=>done(t)&&data(t).completedDay===i);
+   const completed=[...course,...d.extra].filter(done);
+   const spent=[...completed,...carry,...reviews.filter(r=>r.status==='done').map(reviewStep)];
+   for(const x of retries)if(!x.schedule.visits.has(at))spent.push(retryStep(x,true));
+   const warm=course.find(t=>data(t).warmup);
+   if(warm)spent.push(warmupStep(warm,data(warm).warmup));
+   if(committed)spent.unshift(timed);
+   d.reserved=spent.reduce((sum,t)=>sum+t.min,0);
+   if(d.reserved>d.budget){
+    d.blocked=true;
+    attach();continue
+   }
+   d.run.push(...spent)
+  }else if(active)d.run.push(timed);
+  if(committed&&left<=2){
    // A user-started mock can cross into the taper. Don't stack new work on it.
-   add(timed,true);d.moreReviews=reviews.filter(r=>r.status!=='done').length;
-   attach();continue
+   if(!custom&&!active)d.run.push(timed);
+   d.graded=true;attach();continue
   }
-  // Keep full simulations together. Due reviews take precedence over aptitude.
-  for(const t of slots)add(t,true);
-  if(d.full&&!slots.length)add(course.find(t=>t.type===5),true);
+  for(const t of slots)if(!custom||!t.complete)add(t);
+  d.moreReviews=dueCount-d.run.filter(t=>t.kind==='review'&&!t.complete).length;
+  // A short day never shortens the exam clock or pretends a mock took place.
+  const mock=committed||scheduled&&plannedMinutes(d)+90<=d.budget;
+  d.deferred=scheduled&&!mock;
+  if(mock)previous=at;
+  d.graded=mock;
+  const mockCost=d.run.includes(timed)?0:90;
+  const aptitude=course.find(t=>t.type===5);
+  const canSimulate=d.run.includes(aptitude)||plannedMinutes(d)+mockCost+100<=d.budget;
+  d.full=full&&mock&&left>7&&(!custom||canSimulate);
+  if(d.full&&!slots.length)add(aptitude);
   if(!metric&&i>first&&left>2)policy.phase=mock?'Timed practice':'Core practice';
-  add(timed,true);
+  if(mock)add(timed);
   const limit=d.full?0:mock||slots.length>=2?1:policy.limit;
   const used=new Set(d.extra.map(t=>t.skill));
   if(i<first+3){
@@ -119,14 +156,11 @@ function baseStudyPlan(ranking,first=today(),options={}){
   d.extra.sort((a,b)=>ranking.findIndex(r=>r.skill===a.skill)-ranking.findIndex(r=>r.skill===b.skill));
   for(const t of d.extra)add(t);
   // When the drill bank runs low, a hidden-test retry still trains the weak topic.
-  if(i===first&&!mock&&!slots.length&&metric&&left>1){
-   const retries=items.filter(x=>x.latest.kind==='Retry'&&localDay(x.latest.submitted)===at);
+  if(i===first&&!mock&&!slots.length&&metric&&left>1&&!(custom&&retries.length)){
    const missed=items.filter(x=>x.score<50&&!x.record?.pending&&localDay(x.latest.submitted)<at);
    const retry=retries[0]||ranking.map(row=>missed.find(x=>x.q.skill===row.skill)).find(Boolean);
    if(retry&&(retries.length||!d.extra.length||metric.revision<50)){
-    const complete=!!retries.length;
-    add({kind:'retry',min:20,title:retry.q.title,complete,action:(complete?'retry-history:':'retry-question:')+retry.id,
-     detail:complete?'Practice retry · '+retry.score+'/50':'Practice retry · Five hidden tests'})
+    add(retryStep(retry,!!retries.length))
    }
   }
   const code=course.filter(t=>t.type===0);
@@ -136,12 +170,18 @@ function baseStudyPlan(ranking,first=today(),options={}){
    if(left===1){
     if(!d.run.length)add(code.find(t=>t.min===30))
    }else{
+    const room=d.budget-plannedMinutes(d);
+    if(custom&&left>2&&room>=45&&room<60)add(code.find(t=>t.min===45));
     if(!mock||(!d.extra.length&&left>2))add(code.find(t=>t.min===30));
     if(!mock&&left>2)add(code.find(t=>t.min===45));
     add(apt[0]);
     if(left>2&&!mock)for(const t of code)add(t);
     if(left>2)add(apt[1])
    }
+  }
+  if(custom&&left>2&&!d.full){
+   for(const t of code)add(t);
+   for(const t of apt)add(t)
   }
   attach()
  }
@@ -150,6 +190,10 @@ function baseStudyPlan(ranking,first=today(),options={}){
 
 function planTitle(d){
  if(d.archive)return d.name;
+ if(d.left>0&&d.blocked)return 'No more tasks today';
+ if(d.left>0&&d.available===0)return 'Day off';
+ if(d.run[0]?.kind==='warmup'&&d.run.length===1)return 'Coding warm-up';
+ if(d.run.length&&d.run.every(t=>t.kind==='review'||t.kind==='retry'))return 'Smart revision';
  const topic=d.run.find(t=>t.skill);
  if(d.left<=0)return d.policy.phase;
  if(d.left<=2)return topic?'Review · '+topic.tag:'Final review';
@@ -168,9 +212,11 @@ function planSummary(d){
  const timed=d.run.find(t=>t.kind==='mock');
  const review=d.run.filter(t=>t.kind==='review'&&!t.complete);
  const focus=d.run.filter(t=>t.skill);
- const advice=[];
- if(d.left<=0)advice.push(d.left===0?'Keep today light. Use the optional exercises only if you want a warm-up.':'Set a new exam target to restart planning. Your study materials are still available.');
+ const advice=[],notice=timeNotice(d);
+ if(d.blocked||d.left>0&&d.available===0)advice.push(notice);
+ else if(d.left<=0)advice.push(d.left===0?'Keep today light. Use the optional exercises only if you want a warm-up.':'Set a new exam target to restart planning. Your study materials are still available.');
  else{
+  if(notice)advice.push(notice);
   if(review.length)advice.push('Review '+review.length+' missed question'+(review.length===1?'':'s')+'.');
   if(d.left<=2)advice.push('Keep the last two days light. Skip new timed mocks.');
   else if(timed&&!timed.complete)advice.push(!m?'Take a graded mock to measure your starting point.':m.provisional?'Choose a different paper to cover more topics.':'Aim to solve both in 75 minutes and check your answers in the last 15.');
@@ -178,7 +224,7 @@ function planSummary(d){
   else if(m?.accuracy<75)advice.push('You fully solved '+m.solved+' of '+2*m.n+'. Check boundary inputs and formatting before submitting.');
   else if(m?.speed<85)advice.push('Aim for a full solution in 37½ minutes.');
   else if(m?.missed&&m.revision<85)advice.push('You recovered '+m.recovered+' of '+m.missed+' missed questions. Keep your spaced reviews on schedule.');
-  if(focus.length)advice.push('Focus on '+focus.map(t=>t.tag+' ('+topicRanking.find(r=>r.skill===t.skill).rate+'%)').join(' and ')+'.');
+  if(focus.length)advice.push('Focus on '+focus.map(t=>t.tag+' ('+(topicRanking.find(r=>r.skill===t.skill)?.rate??'–')+'%)').join(' and ')+'.');
   if(!advice.length)advice.push('Practise today’s coding topics and check every test case.');
  }
  return `<div class="plan-summary">
@@ -193,7 +239,7 @@ function planRows(d){
  const steps=d.run.map(t=>{
   if(!t.kind)return taskRow(t,false,d.carry.includes(t));
   const future=d.index>today()&&!t.complete;
-  const icon=t.complete?'circle-check':t.kind==='mock'?'timer':'rotate-ccw';
+  const icon=t.complete?'circle-check':t.kind==='mock'?'timer':t.kind==='warmup'?'code-xml':'rotate-ccw';
   return button('planned:'+d.run.indexOf(t),`<span class="tile t0">${ic(icon,19)}</span>
    <span class="flex">${esc(t.title)}<small>${esc(t.detail)}${future?' · Preview':''}</small></span>
    <span class="duration row">${t.min} min</span>${ic('chevron-right',16)}`,'linkrow plan-action'+(t.complete?' done':''))
@@ -204,6 +250,7 @@ function planRows(d){
 }
 function openPlanStep(d,step){
  if(!step.kind){openTask(step);return}
+ if(step.kind==='warmup'){openTask(step.task,step);return}
  if(!step.complete&&d.index>today()){
   modal('Planned for '+fmt(date(d.index)),`<h3>${esc(step.title)}</h3>
    <p>This is a forecast. A graded attempt counts on the day you submit it. Your plan updates as your scores change.</p>

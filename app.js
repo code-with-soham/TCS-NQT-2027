@@ -24,9 +24,11 @@ function valid(s){
  const record=o=>o&&Object.getPrototypeOf(o)===Object.prototype;
  const strings=o=>record(o)&&Object.values(o).every(v=>typeof v==='string');
  const dateOK=v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v)&&iso(new Date(v+'T12:00'))===v;
- return record(s)&&validPlanLog(s.planLog)&&validCoding(s.coding)&&s.version===1&&['dark','light'].includes(s.theme)&&dateOK(s.exam)&&strings(s.notes)&&record(s.data)&&
+ const availability=s.availability;
+ return record(s)&&(availability===undefined||record(availability)&&Object.entries(availability).every(([k,m])=>dateOK(k)&&Number.isInteger(m)&&m>=0&&m<=1440))&&validPlanLog(s.planLog)&&validCoding(s.coding)&&s.version===1&&['dark','light'].includes(s.theme)&&dateOK(s.exam)&&strings(s.notes)&&record(s.data)&&
  Object.entries(s.data).every(([k,v])=>record(v)&&(drillById.has(k)?Number.isInteger(v.assignedDay)&&!!days[v.assignedDay]:tasks.some(t=>t.id===k))&&Object.entries(v).every(([field,x])=>{
   if(field==='assignedDay')return drillById.has(k);
+  if(field==='warmup')return Number.isInteger(x)&&x>0&&x<30;
   if(field==='completedDay')return Number.isInteger(x)&&!!days[x];
   if(['done','review','opened'].includes(field))return typeof x==='boolean';
   if(field==='attempts')return Number.isInteger(x)&&x>=0&&x<=99999;
@@ -103,7 +105,8 @@ function dashboard(){
  <div class="meta"><span>${ic('clock',17)}${d.run.length?duration(plannedMinutes(d))+' planned':'Optional practice'}</span>
  ${code?'<span>'+ic('code-xml',18)+code+' coding '+(code===1?'question':'questions')+'</span>':''}
  ${apt?'<span>'+ic('book-open',16)+(d.run.some(t=>t.type===5)?'Aptitude mock':apt+' aptitude '+(apt===1?'drill':'drills'))+'</span>':''}</div>
- ${button('start',label+ic(all?'circle-check':'arrow-right',18),'btn primary')}
+ <div class="actions session-actions">${button('start',label+ic(all?'circle-check':'arrow-right',18),'btn primary')}
+ ${day===today()&&d.left>0?availabilityButton(d,true):''}</div>
  </section>
  <div class="grid"><div class="flow">
  ${d.archive?dailyReviewBlock(day,items,dailyReviews(day,items)):''}
@@ -254,15 +257,15 @@ function aptitude(t){
  <div class="actions">${material+external(course,'KN Academy mocks')}</div>
  <div class="row"><span class="flex">Questions attempted</span>${button('attempt:-1',ic('minus',15),'chip','Subtract one')}<b id="attempts">${Number(data(t).attempts)||0}</b>${button('attempt:1',ic('plus',15),'chip','Add one')+button('attempt:10','+10','chip')}</div>`
 }
-function openTask(t){
+function openTask(t,warmup=null){
  active=t;set(t,'opened',true);
  const d=studyPlan[plannedDay(t)],idx=d.run.findIndex(item=>item.id===t.id);
- const info=t.skill?`<div class="note">Targeted practice · ${t.tag} · ${t.min} min</div>`:d.mock?`<div class="note">For a full simulation, pair 100 minutes of aptitude with a 90-minute graded coding mock. The PDF problems are available for extra practice.</div>`:'';
- const intro=`<div class="between"><span class="badge">${d.carry.includes(t)?'Catch-up · ':''}Day ${pad(d.index+1)} · ${categories[t.type]}</span><small>${idx<0?'Optional practice':(idx+1)+' of '+d.run.length}</small></div>
- ${taskTimer(t.min)}
+ const info=warmup?'<div class="note">Outline a solution and try one edge case. Your draft stays with the full exercise in Practice.</div>':t.skill?`<div class="note">Targeted practice · ${t.tag} · ${t.min} min</div>`:d.mock?`<div class="note">For a full simulation, pair 100 minutes of aptitude with a 90-minute graded coding mock. The PDF problems are available for extra practice.</div>`:'';
+ const intro=`<div class="between"><span class="badge">${d.carry.includes(t)?'Catch-up · ':''}Day ${pad(d.index+1)} · ${categories[t.type]}</span><small>${warmup?'Coding warm-up':idx<0?'Optional practice':(idx+1)+' of '+d.run.length}</small></div>
+ ${taskTimer(warmup?.min??t.min)}
  ${info}`;
  const notes=`<label>Notes & mistakes<textarea data-field="note" placeholder="Record an edge case, a mistake or a shortcut…">${esc(data(t).note)}</textarea></label>`;
- const actions=`<div class="actions">${button('flag',flagLabel(t),data(t).review?'btn accent':'btn')+button('complete',done(t)?'Mark incomplete':idx<0||!d.run.slice(idx+1).some(x=>!stepDone(x))||view!=='today'?'Complete task':'Complete & next '+ic('arrow-right',16),'btn primary')}</div>`;
+ const actions=warmup?button('warmup:'+warmup.min,data(t).warmup?'Reopen warm-up':'Finish warm-up','btn primary'):`<div class="actions">${button('flag',flagLabel(t),data(t).review?'btn accent':'btn')+button('complete',done(t)?'Mark incomplete':idx<0||!d.run.slice(idx+1).some(x=>!stepDone(x))||view!=='today'?'Complete task':'Complete & next '+ic('arrow-right',16),'btn primary')}</div>`;
  modal(t.title,t.type===0?codingWorkspace(t,intro,notes,actions):intro+(t.type===5?mockInfo():aptitude(t))+notes+actions);
  if(t.type===0)setupEditor();
  render()
@@ -294,6 +297,7 @@ function mocks(){
 function settings(){
  modal('Settings & backup',`<label>Exam target<input id="target" type="date" value="${state.exam}" min="2026-12-23"></label>
  <p>Set your expected exam date. The planner adjusts future practice, mock timing and final review within the 45-day course.</p>
+ ${studyPlan[today()].left>0?'<div class="between"><b>Today’s time</b>'+availabilityButton(studyPlan[today()])+'</div>':''}
  <div class="between"><b>Appearance</b>${button('theme','Use '+(state.theme==='dark'?'light':'dark')+' mode')}</div>
  ${hosted?'<div class="between"><b>Cloud sync</b>'+cloudSync.menu()+'</div>':''}
  <h3>Browser storage</h3><p>The local file and live site have separate saves. Export here to move your work to another browser. On the live site, sign in to sync changes automatically. Restoring a backup while signed in also updates the cloud.</p>
@@ -375,6 +379,11 @@ document.addEventListener('click',e=>{
    set(active,'attempts',n);$('#attempts').textContent=n;break
   }
   case 'flag':set(active,'review',!data(active).review);el.innerHTML=flagLabel(active);el.classList.toggle('accent',!!data(active).review);render();break;
+  case 'warmup':{
+   if(data(active).warmup){delete data(active).warmup;save()}
+   else set(active,'warmup',+arg);
+   $('dialog').close();render();break
+  }
   case 'complete':{
    toggle(active);
    const d=studyPlan[plannedDay(active)],list=d.run;

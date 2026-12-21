@@ -10,6 +10,12 @@ Set the expected exam date in **Settings & backup**. The planner uses your recen
 
 The score is a practice estimate. It remains provisional until three graded coding mocks cover at least four topics within the latest five attempts. The plan keeps the final two days light and stops scheduling new work on the target date.
 
+### Set today’s study time
+
+Choose **Set study time** on Today or open **Settings & backup**. Pick a preset, enter a whole number of minutes (0–1,440), or choose **Day off**. Preview the split and select **Update plan**. **Use automatic plan** clears the override. It applies only to the current local date and syncs with your other progress.
+
+The total includes estimated minutes for completed work and any running mock. Due reviews take priority over new mocks. If 90 minutes won’t fit, the planner looks for a later mock slot. A mock already underway keeps its clock. Coding practice and catch-up use the remaining time. A short coding warm-up saves a draft without marking the full exercise complete. Extra minutes can stay free, and the final week keeps its lighter limits. A day off creates no new backlog. Earlier missed tasks and due reviews remain available.
+
 ### Missed study days
 
 Unfinished required exercises carry forward automatically. Open **Backlog** in the daily plan or roadmap to see new dates and tasks on hold. The planner prioritises weak coding topics, flagged work, existing drafts and high-priority exercises. It uses available time or moves an untouched exercise of equal or lower priority into optional practice. Each exercise keeps its original ID, draft and notes. A completed catch-up keeps its time slot for the rest of the day.

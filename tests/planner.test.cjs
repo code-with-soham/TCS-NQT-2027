@@ -15,6 +15,7 @@ for(const name of ['curriculum',...['mock-bank','mock','spacing','revision','top
  const file=path.join(__dirname,'../',name+'.js');
  vm.runInContext(fs.readFileSync(file,'utf8'),app,{filename:file})
 }
+const {plannedCount,plannedMinutes}=vm.runInContext('({plannedCount,plannedMinutes})',app);
 const weak=[{skill:'strings',rate:20,weak:true},{skill:'windows',rate:40,weak:true},{skill:'rules',rate:70,weak:true}];
 const at=d=>start+d*86400000+20000000;
 function plan(score,target=23,now=0,last=-1,overrides={}){
@@ -167,4 +168,79 @@ test('backlog adapts when approaching exam day and returns if the date moves out
  assert.ok(final.backlog.pending.length>0);
  assert.equal(final.backlog.waiting.length,final.backlog.pending.length);
  assert.ok(plan(40,27,6,5,{log}).backlog.waiting.length<final.backlog.waiting.length)
+});
+
+test('custom time caps only today, including short sessions, backlog and the final week',()=>{
+ for(const now of [0,5,10,19,22]){
+  for(const score of [null,44,88]){
+   const log=app.recordForecast(plan(score),0,0);
+   for(const minutes of [0,1,12,15,20,29,30,45,60,75,89,90,105,120,180,190,240,1440]){
+    const schedule=plan(score,23,now,now-4,{minutes,log});
+    const d=schedule[now],used=plannedMinutes(d);
+    assert.ok(used<=minutes);
+    if(d.left<=7)assert.ok(used<=d.policy.budget);
+    if(minutes===0)assert.equal(d.run.length,0);
+    else assert.ok(used>0);
+    assert.ok(!d.graded||minutes>=90);
+    assert.ok(d.carry.every(t=>d.run.includes(t)));
+    assert.equal(schedule[now+1].available,null);
+    assert.ok(app.validPlanLog(app.recordForecast(schedule,now,now,log)))
+   }
+  }
+ }
+});
+test('short warm-ups save separate credit and count against an expanded total',()=>{
+ const fresh=minutes=>app.buildStudyPlan([],0,{now:0,target:23,metric:null,minutes,items:[],coding:{history:[]}})[0];
+ const step=fresh(12).run[0];
+ assert.equal(step.kind,'warmup');
+ assert.equal(step.min,12);
+ const id=step.task.id;
+ records[id]={warmup:12,code:'draft'};
+ try{
+  const d=fresh(45);
+  assert.equal(plannedCount(d),1);
+  assert.equal(plannedMinutes(d),42);
+  assert.ok(d.run.some(t=>t.id===id&&!app.done(t)));
+  assert.equal(records[id].code,'draft')
+ }finally{delete records[id]}
+});
+test('reviews take the available slots first and a deferred mock never resets cadence',()=>{
+ const items=Array.from({length:3},(_,i)=>({id:'p'+i,q:{title:'q'+i},schedule:{round:0,due:0,ready:true,dates:[0,2,6],visits:new Map()}}));
+ const budget=minutes=>plan(null,23,0,-1,{minutes,items});
+ const short=budget(30);
+ assert.equal(short[0].run.length,2);
+ assert.ok(short[0].run.every(t=>t.kind==='review'));
+ assert.equal(short[0].moreReviews,1);
+ assert.equal(short[0].deferred,true);
+ assert.ok(short[1].graded);
+ assert.ok(!budget(134)[0].graded);
+ assert.ok(budget(135)[0].graded);
+ items[0].schedule.visits.set(0,{round:0,score:50});
+ const done=budget(15)[0];
+ assert.equal(plannedCount(done),1);
+ assert.equal(done.moreReviews,2);
+ assert.equal(plannedMinutes(done),15)
+});
+test('a running paper keeps its clock even when the new total is below 90 minutes',()=>{
+ const coding={current:{paper:0,start:at(0),drafts:['draft']},history:[]};
+ const small=plan(null,23,0,-1,{minutes:40,coding})[0];
+ assert.ok(small.blocked);
+ assert.equal(small.run.length,0);
+ const larger=plan(null,23,0,-1,{minutes:90,coding})[0];
+ assert.equal(larger.run.length,1);
+ assert.equal(larger.run[0].kind,'mock');
+ assert.equal(larger.run[0].min,90);
+ assert.equal(coding.current.start,at(0));
+ assert.equal(coding.current.drafts[0],'draft')
+});
+test('a day off leaves earlier backlog intact and creates no new required tasks',()=>{
+ const log=app.recordForecast(plan(45),0,0);
+ const off=plan(45,23,4,3,{minutes:0,log});
+ const next=app.recordForecast(off,4,4,log);
+ assert.equal(next[4].ids.length,0);
+ assert.equal(next[4].carry.length,0);
+ const tomorrow=plan(45,23,5,3,{log:next});
+ assert.deepEqual(tomorrow.backlog.pending.map(t=>t.id),off.backlog.pending.map(t=>t.id));
+ assert.ok(tomorrow[5].run.length);
+ assert.ok(tomorrow.slice(5).some(d=>d.carry.length))
 });

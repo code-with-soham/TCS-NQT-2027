@@ -383,3 +383,20 @@ dialog:has(.workbench){width:min(1220px,96vw);max-height:94dvh}
  .backlog-summary .chip{padding:5px 8px;font-size:12px}
  .backlog-summary>span svg{display:none}
 }
+
+/* Daily study time */
+.session-actions{margin-top:24px}
+.hero .session-actions .btn{margin-top:0}
+.hero .study-time{color:white;border-color:#ffffff59;background:#0c1928ad;gap:8px}
+.hero .study-time:hover{border-color:#ff995e;color:#ffb181}
+.time-choices{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.time-choices .chip{padding:8px 3px;min-height:40px}
+.time-choices .active{border-color:var(--accent)}
+#time-preview{display:grid;gap:6px}
+#time-preview b{font-size:16px}
+#time-preview p{font-size:14px}
+@media(max-width:540px){
+ .session-actions{margin-top:18px;gap:7px}
+ .hero .session-actions .btn{padding-inline:10px;gap:6px}
+ .time-choices{gap:5px}
+}
