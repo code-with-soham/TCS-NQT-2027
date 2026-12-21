@@ -39,50 +39,11 @@ function analyzeCoding(coding){
  return rows.sort((a,b)=>(a.rate??101)-(b.rate??101)||last(a)-last(b)||b.recent.length-a.recent.length)
 }
 
-// Keep the fixed course and PDF indexes immutable. Recompute only unopened
-// drills. A started exercise retains its ID, date, draft and checklist state.
-function buildStudyPlan(ranking,first=today()){
- const schedule=days.map(d=>({...d,tasks:[...d.tasks],extra:[]}));
- const free=new Set(topicDrills);
- for(const t of topicDrills){
-  const i=data(t).assignedDay;
-  if(Number.isInteger(i)){
-   schedule[i].extra.push({...t,day:i});
-   free.delete(t)
-  }
- }
- const weak=ranking.filter(r=>r.weak);
- for(let i=first;i<Math.min(first+3,days.length);i++){
-  const d=schedule[i],limit=d.mock?1:2;
-  const used=new Set(d.extra.map(t=>t.skill));
-  for(const row of weak){
-   if(d.extra.length>=limit)break;
-   if(used.has(row.skill))continue;
-   const drill=[...free].find(t=>t.skill===row.skill);
-   if(!drill)continue;
-   free.delete(drill);used.add(row.skill);
-   d.extra.push({...drill,day:i})
-  }
- }
- for(const d of schedule){
-  d.extra.sort((a,b)=>ranking.findIndex(r=>r.skill===a.skill)-ranking.findIndex(r=>r.skill===b.skill));
-  // The 190-minute full mock and its review remain together.
-  d.tasks.splice(d.mock?d.tasks.length:3,0,...d.extra)
- }
- return schedule
-}
 let studyPlan,studyTasks,topicRanking;
 function updateStudyPlan(){
  topicRanking=analyzeCoding(state.coding);
  studyPlan=buildStudyPlan(topicRanking);
  studyTasks=studyPlan.flatMap(d=>d.tasks)
-}
-function focusExplanation(d){
- if(!d.extra.length)return '';
- const titles=d.extra.map(t=>t.tag).join(' and ');
- return `<div class="focus-summary between">
- <span>${ic('target',17)} <span>Extra practice in <b>${titles}</b> · ${d.extra.length*20} min</span></span>
- ${button('topic-analysis','Why these?','chip')}</div>`
 }
 function topicCard(){
  const weak=topicRanking.filter(r=>r.weak),tested=topicRanking.filter(r=>r.rate!==null);
@@ -100,7 +61,7 @@ function topicAnalysis(){
  const tested=topicRanking.filter(r=>r.rate!==null);
  const weak=tested.filter(r=>r.weak);
  const untested=topicRanking.filter(r=>r.rate===null);
- const picks=studyPlan.slice(today(),today()+3).flatMap(d=>d.extra);
+ const picks=studyPlan.slice(today(),today()+3).flatMap(d=>d.run.filter(t=>t.skill));
  const pending=picks.filter(t=>!done(t));
  const first=pending[0];
  if(!tested.length){
@@ -118,9 +79,9 @@ function topicAnalysis(){
  ${button('adaptive',state.coding?.current?'Resume mock':'Adaptive mock')}</div></div>
  <details><summary>How the plan adapts</summary><div class="flow">
  <p>Each graded question has one primary topic. Your rate uses the last five mock and revision results per topic. The oldest counts once, the next twice, and so on. An unanswered question counts as zero. Untested topics stay unranked.</p>
- <p>Below 80%, the lowest scores get priority. The next three days can each include two extra 20-minute problems on different topics, or one on a full mock day. Each topic has four distinct drills. Unopened suggestions may change. Started drills stay on their assigned day.</p>
+ <p>Your lowest topics below 80% come first. Once those improve, the plan can target topics below 85%. Readiness, scheduled reviews and your exam date determine whether the next three days include one or two drills or a timed mock. Started work stays on its assigned day.</p>
  <p>Use the hidden tests in mocks and Smart Revision to update your scores. Everyday practice runs and manual checkmarks do not affect the ranking.</p></div></details>
- ${picks.length?`<details><summary>Targeted practice · ${pending.length} left in the next ${Math.min(3,days.length-today())} ${today()===days.length-1?'day':'days'}</summary>${drillRows}</details>`:weak.length?`<p>Your available drills for these topics have already been assigned. Revisit them in Practice or try a hidden-test retry.</p>`:''}
+ ${picks.length?`<details><summary>Targeted practice · ${pending.length} left in the next ${Math.min(3,days.length-today())} ${today()===days.length-1?'day':'days'}</summary>${drillRows}</details>`:weak.length?`<p>No new drills fit the next three days. Revisit earlier problems in Practice or retry a missed question.</p>`:''}
  <h3>Weakest first</h3>
  ${tested.map(row=>`<div class="flow skill-report">${topicMeter(row)}
  <details><summary>Recent results${row.issue?' · '+row.issue:''}</summary>

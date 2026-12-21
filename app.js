@@ -17,7 +17,6 @@ const dayNo=s=>Math.round((Date.parse(s)-Date.UTC(2026,11,23))/86400000);
 const today=()=>Math.max(0,Math.min(44,dayNo(iso(new Date()))));
 const fmt=(d,year=true)=>d.toLocaleDateString('en-US',{month:'short',day:'numeric',year:year?'numeric':undefined});
 const duration=m=>[m>=60?Math.floor(m/60)+'h':'',m%60?m%60+'m':''].filter(Boolean).join(' ');
-const total=d=>d.tasks.reduce((n,t)=>n+t.min,0);
 const storageKey='soham.nqt.2027.v1';
 const defaults=()=>({version:1,theme:'dark',exam:'2027-01-15',data:{},notes:{},mocks:[],timer:{minutes:25,left:1500,end:0}});
 let state=defaults(),day=today(),view='today',active=null,filter='',search='',saving=true,notice;
@@ -57,7 +56,6 @@ function set(t,key,value){
  if(!save())toast('Could not save. Export a backup in Settings.')
 }
 const done=t=>!!data(t).done;
-const count=d=>d.tasks.filter(done).length;
 const current=()=>studyPlan[day];
 const get=id=>studyTasks.find(t=>t.id===id);
 const flagged=()=>studyTasks.filter(t=>data(t).review);
@@ -89,26 +87,30 @@ function taskRow(t,showDate=false){
  <span class="duration row">${ic('clock',15)}${t.min} min</span>${ic('chevron-right',17)}`,'taskbtn')}</div>`;
 }
 function dashboard(){
- const d=current(),n=count(d),all=n===d.tasks.length;
- const items=revisionItems(),reviews=dailyReviews(day,items);
- const due=reviews.filter(r=>r.status==='due');
- const startReview=due.some(r=>!r.x.record?.pending&&!activeQuestion(r.x.id));
+ const d=current(),n=plannedCount(d),all=n===d.run.length;
+ const items=revisionItems(),first=d.run.find(t=>!stepDone(t));
+ const code=d.run.filter(t=>t.type===0||t.kind).reduce((s,t)=>s+(t.kind==='mock'?2:1),0);
+ const apt=d.run.filter(t=>t.type>0).length;
+ const label=!d.run.length?'View progress':all?'Plan complete':first?.kind==='review'?'Start review':
+  first?.kind==='mock'?(state.coding?.current?'Resume mock':'Open coding mock'):n||d.run.some(t=>data(t).opened)?'Resume session':'Start session';
  const datebar=`<div class="datebar">${icon('prev','chevron-left','Previous day').replace('<button',day?'<button':'<button disabled')}
  ${button('date',ic('calendar-days',16)+fmt(date(day)),'date','Choose session date')}
  ${icon('next','chevron-right','Next day').replace('<button',day<44?'<button':'<button disabled')}</div>`;
  return heading('Daily session',datebar)+`<section class="hero">
  <div class="eyebrow"><span class="badge">Day ${pad(day+1)} / 45</span>${d.phase}</div>
- <h2>${d.name}</h2>
- <div class="meta"><span>${ic('clock',17)}${duration(total(d))}</span><span>${ic('code-xml',18)}${3+d.extra.length} coding problems</span><span>${ic('book-open',16)}${d.mock?'1 mock test':'2 aptitude drills'}</span></div>
- ${button('start',(startReview?'Start review':all?day===44?'View progress':'Next day':n||d.tasks.some(t=>data(t).opened)?'Resume session':'Start session')+ic('arrow-right',18),'btn primary')}
+ <h2>${planTitle(d)}</h2>
+ <div class="meta"><span>${ic('clock',17)}${d.run.length?duration(plannedMinutes(d))+' planned':'Optional practice'}</span>
+ ${code?'<span>'+ic('code-xml',18)+code+' coding '+(code===1?'question':'questions')+'</span>':''}
+ ${apt?'<span>'+ic('book-open',16)+(d.run.some(t=>t.type===5)?'Aptitude mock':apt+' aptitude '+(apt===1?'drill':'drills'))+'</span>':''}</div>
+ ${button('start',label+ic(all?'circle-check':'arrow-right',18),'btn primary')}
  </section>
  <div class="grid"><div class="flow">
- ${dailyReviewBlock(day,items,reviews)}
+ ${d.archive?dailyReviewBlock(day,items,dailyReviews(day,items)):''}
  <section class="card"><div class="cardhead">
- <div class="between"><h2 class="label">${ic('list-checks',21)}Session tasks</h2><span class="small muted">${n} of ${d.tasks.length} complete</span></div>
- <div class="track"><i style="width:${100*n/d.tasks.length}%"></i></div></div>
- ${focusExplanation(d)}
- ${d.tasks.map(t=>taskRow(t)).join('')}</section>
+ <div class="between"><h2 class="label">${ic('list-checks',21)}${d.archive?'Course checklist':'Daily plan'}</h2><span class="small muted">${d.run.length?n+' of '+d.run.length+' complete':'No required tasks'}</span></div>
+ ${d.run.length?'<div class="track"><i style="width:'+100*n/d.run.length+'%"></i></div>':''}</div>
+ ${planSummary(d)}
+ ${planRows(d)}</section>
  <section class="card pad flow"><div class="between"><h2 class="label">${ic('notebook-pen',20)}Session notes</h2><small>Day ${day+1}</small></div>
  <textarea data-note="${day}" placeholder="What slowed you down? What will you try next time?" aria-label="Session notes">${esc(state.notes[day])}</textarea></section></div>
  <aside class="flow side">
@@ -132,10 +134,10 @@ function targetCard(){
 }
 function roadmap(){
  const items=revisionItems();
- return heading('Study roadmap',button('today','Today '+ic('arrow-right',16)))+`<div class="flow"><p>Dec 23 to Jan 14 covers the core plan. Continue through Feb 5 if you have more time. Your target is editable.</p>
+ return heading('Study roadmap',button('today','Today '+ic('arrow-right',16)))+`<div class="flow"><p>The forecast updates with your readiness, weak topics and exam date. Open a day to see its priorities. Past dates show the course checklist.</p>
  ${targetCard()}<section class="card">${studyPlan.map((d,i)=>`<button class="planrow" data-act="day:${i}">
- <b class="${i===today()?'accent':'muted'}">Day ${pad(i+1)}</b><span class="flex">${d.name}<small>${fmt(date(i),false)} · ${d.phase} · ${duration(total(d))}${d.extra.length?' · '+d.extra.length+' targeted':''}${iso(date(i))===state.exam?' · Target date':''}${roadmapReviews(i,items)}</small></span>
- ${count(d)===d.tasks.length?ic('circle-check'):`<small>${count(d)} / ${d.tasks.length}</small>`}${ic('chevron-right',16)}</button>`).join('')}</section></div>`
+ <b class="${i===today()?'accent':'muted'}">Day ${pad(i+1)}</b><span class="flex">${planTitle(d)}<small>${fmt(date(i),false)} · ${d.archive?d.phase:d.policy.phase} · ${d.run.length?duration(plannedMinutes(d)):'Optional'}${d.graded?' · Timed mock':''}${d.run.filter(t=>t.skill).length?' · '+d.run.filter(t=>t.skill).length+' targeted':''}${iso(date(i))===state.exam?' · Target date':''}${roadmapReviews(i,items)}</small></span>
+ ${!d.run.length?'':plannedCount(d)===d.run.length?ic('circle-check'):`<small>${plannedCount(d)} / ${d.run.length}</small>`}${ic('chevron-right',16)}</button>`).join('')}</section></div>`
 }
 function toolbar(options,placeholder){
  return `<div class="filters"><input id="search" type="search" aria-label="Search" value="${esc(search)}" placeholder="${placeholder}">
@@ -207,7 +209,16 @@ function results(){
  $('#list').innerHTML=rows.join('')||`<div class="pad">${filter==='review'?'Use “Flag for revision” inside a task to add it here.':'No matches. Try another search.'}</div>`
 }
 function progress(){
- const completed=studyTasks.filter(done),dayCount=studyPlan.filter(d=>count(d)===d.tasks.length).length;
+ const completed=studyTasks.filter(done);
+ const studied=new Set(completed.map(t=>t.day));
+ const recordDay=a=>{
+  const index=localDay(a.submitted);
+  if(days[index])studied.add(index)
+ };
+ state.coding?.history.forEach(recordDay);
+ for(const r of Object.values(state.coding?.revisions||{}))r.history.forEach(recordDay);
+ const dayCount=studied.size;
+ const coreDays=days.filter(d=>d.tasks.every(done)).length;
  const stat=(label,value)=>`<div class="card pad"><small>${label}</small><strong>${value}</strong></div>`;
  const breakdown=categories.map((cat,i)=>{
   const items=studyTasks.filter(t=>t.type===i),n=items.filter(done).length;
@@ -215,8 +226,8 @@ function progress(){
  }).join('');
  const notes=days.flatMap((d,i)=>state.notes[i]?[`<details><summary>Day ${i+1} · ${d.name}</summary><pre>${esc(state.notes[i])}</pre>${button('day:'+i,'Open day','chip')}</details>`]:[]);
  return heading('Progress',button('settings',ic('database-backup')+'Backup'))+`<div class="stats">
- ${stat('Days complete',dayCount+' / 45')+stat('Coding tasks complete',completed.filter(t=>t.type===0).length+' / '+studyTasks.filter(t=>t.type===0).length)+stat('Aptitude questions logged',tasks.reduce((n,t)=>n+(+data(t).attempts||0),0))}</div>
- <div class="grid"><div class="flow">${readinessCard()}${topicCard()}<section class="card pad flow"><h2>Completion by section</h2>${breakdown}</section>
+ ${stat('Days studied',dayCount+' / 45')+stat('Coding tasks complete',completed.filter(t=>t.type===0).length+' / '+studyTasks.filter(t=>t.type===0).length)+stat('Aptitude questions logged',tasks.reduce((n,t)=>n+(+data(t).attempts||0),0))}</div>
+ <div class="grid"><div class="flow">${readinessCard()}${topicCard()}<section class="card pad flow"><h2>Completion by section</h2><small>${coreDays} of 45 complete course checklists, including optional work</small>${breakdown}</section>
  <section class="card pad flow"><div class="between"><h2>Coding mocks</h2>${button('coding','Open mocks','chip')}</div>${codingHistory()}</section>
  <section class="card pad flow"><div class="between"><h2>Full mock results</h2>${button('mock','Log mock','chip')}</div>${historyRows()}</section>
  <section class="card pad flow"><h2>Session notes</h2>${notes.join('')||'<p>No notes yet.</p>'}</section></div>
@@ -244,13 +255,13 @@ function aptitude(t){
 }
 function openTask(t){
  active=t;set(t,'opened',true);
- const d=studyPlan[t.day],idx=d.tasks.findIndex(item=>item.id===t.id);
- const info=t.skill?`<div class="note">Targeted practice · ${t.tag} · ${t.min} min</div>`:d.mock?`<div class="note">Do the 100-minute aptitude block and the two 45-minute PDF problems as one 190-minute mock. Keep the 30-minute coding drill for a separate review.</div>`:'';
- const intro=`<div class="between"><span class="badge">Day ${pad(t.day+1)} · ${categories[t.type]}</span><small>${idx+1} of ${d.tasks.length}</small></div>
+ const d=studyPlan[t.day],idx=d.run.findIndex(item=>item.id===t.id);
+ const info=t.skill?`<div class="note">Targeted practice · ${t.tag} · ${t.min} min</div>`:d.mock?`<div class="note">For a full simulation, pair 100 minutes of aptitude with a 90-minute graded coding mock. The PDF problems are available for extra practice.</div>`:'';
+ const intro=`<div class="between"><span class="badge">Day ${pad(t.day+1)} · ${categories[t.type]}</span><small>${idx<0?'Optional practice':(idx+1)+' of '+d.run.length}</small></div>
  ${taskTimer(t.min)}
  ${info}`;
  const notes=`<label>Notes & mistakes<textarea data-field="note" placeholder="Record an edge case, a mistake or a shortcut…">${esc(data(t).note)}</textarea></label>`;
- const actions=`<div class="actions">${button('flag',flagLabel(t),data(t).review?'btn accent':'btn')+button('complete',done(t)?'Mark incomplete':idx===d.tasks.length-1||view!=='today'?'Complete task':'Complete & next '+ic('arrow-right',16),'btn primary')}</div>`;
+ const actions=`<div class="actions">${button('flag',flagLabel(t),data(t).review?'btn accent':'btn')+button('complete',done(t)?'Mark incomplete':idx<0||!d.run.slice(idx+1).some(x=>!stepDone(x))||view!=='today'?'Complete task':'Complete & next '+ic('arrow-right',16),'btn primary')}</div>`;
  modal(t.title,t.type===0?codingWorkspace(t,intro,notes,actions):intro+(t.type===5?mockInfo():aptitude(t))+notes+actions);
  if(t.type===0)setupEditor();
  render()
@@ -281,12 +292,12 @@ function mocks(){
 }
 function settings(){
  modal('Settings & backup',`<label>Exam target<input id="target" type="date" value="${state.exam}" min="2026-12-23"></label>
- <p>This is a planning estimate. Changing it moves the countdown and roadmap marker. The 45 scheduled sessions stay in place.</p>
+ <p>Set your expected exam date. The planner adjusts future practice, mock timing and final review within the 45-day course.</p>
  <div class="between"><b>Appearance</b>${button('theme','Use '+(state.theme==='dark'?'light':'dark')+' mode')}</div>
  ${hosted?'<div class="between"><b>Cloud sync</b>'+cloudSync.menu()+'</div>':''}
  <h3>Browser storage</h3><p>The local file and live site have separate saves. Export here to move your work to another browser. On the live site, sign in to sync changes automatically. Restoring a backup while signed in also updates the cloud.</p>
  <div class="actions">${button('export',ic('download')+'Export backup','btn primary')+button('import',ic('upload')+'Restore backup')}</div>
- <details><summary>About the plan</summary><p>Regular days start with 120 minutes of coding and 60 of aptitude. Mock and revision scores can add up to 40 minutes of targeted coding. The first 23 days cover the core plan. The next 22 revisit the original drills with different PDF problems. Mock days include a 30-minute review outside the simulation and at most one extra drill.</p>
+ <details><summary>About the plan</summary><p>Daily plans prioritise coding and allow up to three hours most days. Full simulations allow 190 minutes. The final week gets lighter, with up to 90 and 45 minutes on the last two days. Optional exercises stay available in Practice.</p>
  <div class="actions">${external(official,'TCS pattern')+external(legacy,'Original planner')}</div></details>`)
 }
 function taskTimer(min){
@@ -344,10 +355,8 @@ document.addEventListener('click',e=>{
   case 'today':navigate('today');break;
   case 'prev':case 'next':day+=act==='prev'?-1:1;render();break;
   case 'start':{
-   const due=day===today()&&nextDueReview();
-   if(due){retryEditor(due.id);break}
-   const task=current().tasks.find(t=>!done(t));
-   if(task)openTask(task);else if(day<44)navigate('today',day+1);else navigate('progress');break
+   const d=current(),step=d.run.find(t=>!stepDone(t));
+   if(step)openPlanStep(d,step);else navigate('progress');break
   }
   case 'toggle':toggle(get(arg));break;
   case 'task':openTask(get(arg));break;
@@ -362,9 +371,10 @@ document.addEventListener('click',e=>{
   case 'flag':set(active,'review',!data(active).review);el.innerHTML=flagLabel(active);el.classList.toggle('accent',!!data(active).review);render();break;
   case 'complete':{
    toggle(active);
-   const list=studyPlan[active.day].tasks;
-   const next=list.slice(list.findIndex(t=>t.id===active.id)+1).find(t=>!done(t));
-   if(done(active)&&next&&view==='today')openTask(next);
+   const d=studyPlan[active.day],list=d.run;
+   const idx=list.findIndex(t=>t.id===active.id);
+   const next=idx>=0&&list.slice(idx+1).find(t=>!stepDone(t));
+   if(done(active)&&next&&view==='today')openPlanStep(d,next);
    else $('dialog').close();
    break
   }

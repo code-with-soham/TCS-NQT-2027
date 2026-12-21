@@ -4,6 +4,12 @@
 
 A 45-day coding-first study plan with C++17 practice, 90-minute fixed and adaptive mocks, hidden-case scoring, weak-topic analysis, and spaced revision.
 
+## Daily plan for 85+
+
+Set the expected exam date in **Settings & backup**. The planner uses your recent coding readiness score, weakest topics and time before the target date. Start on **Today**. Select **Why this plan?** for the next seven sessions and **Roadmap** for all 45 days. Timed mocks and scheduled reviews count automatically when graded. Optional exercises stay available in Practice.
+
+The score is a practice estimate. It remains provisional until three graded coding mocks cover at least four topics within the latest five attempts. The plan keeps the final two days light and stops scheduling new work on the target date.
+
 ## Save and move progress
 
 Use **Sign in** on the live dashboard with your personal sign-in code. Start on the device with your progress, wait for **Synced**, then sign in on the second device with the same code. Open **Settings & backup → Cloud sync** to sync immediately or sign out. This deployment has one private account. Keep the code in a password manager. It is also the key to your encrypted save.
