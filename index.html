@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <title>TCS NQT 2027 · Study planner</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="assets/icons.js"></script>
+  <script defer src="assets/library.js"></script>
+  <script defer src="curriculum.js"></script>
+  <script defer src="compiler/cases.js"></script>
+  <script defer src="compiler/runner.js"></script>
+  <script defer src="compiler/mock-bank.js"></script>
+  <script defer src="compiler/mock.js"></script>
+  <script defer src="compiler/spacing.js"></script>
+  <script defer src="compiler/revision.js"></script>
+  <script defer src="compiler/topic-drills.js"></script>
+  <script defer src="compiler/adaptive-bank.js"></script>
+  <script defer src="compiler/adaptive.js"></script>
+  <script defer src="compiler/analysis.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+<header><div class="wrap top">
+  <a class="brand" href="#today" aria-label="TCS NQT 2027 home">
+    <svg width="38" height="34" viewBox="0 0 42 36" aria-hidden="true"><path fill="#ff763d" d="M0 32 17 3h6l-17 29Zm10 0L27 3l15 29h-8l-7-15-9 15Z"/><path fill="#ffac73" d="m22 32 5-9 4 9Z"/></svg>
+    TCS NQT <span>2027</span>
+  </a>
+  <nav></nav>
+  <div class="tools row"></div>
+</div></header>
+<main class="wrap"></main>
+<footer class="wrap between"><span id="storage"></span><button data-act="settings">Settings & backup</button></footer>
+<dialog><div id="panel"></div></dialog>
+<div id="toast" role="status"></div>
+<input type="file" id="materials" webkitdirectory multiple hidden>
+<input type="file" id="restore" accept=".json" hidden>
+<noscript>Enable JavaScript to open your study planner.</noscript>
+</body>
+</html>
