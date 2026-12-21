@@ -42,7 +42,7 @@ try{
  }
 }catch{saving=false}
 function save(){
- try{if(!saving)throw Error();localStorage.setItem(storageKey,JSON.stringify(state));$('#storage').innerHTML=ic('cloud-check',16)+' Saved in this browser';return true}
+ try{if(!saving)throw Error();localStorage.setItem(storageKey,JSON.stringify(state));cloudSync.changed();$('#storage').innerHTML=ic('cloud-check',16)+' Saved in this browser';return true}
  catch{$('#storage').innerHTML='Save unavailable · Export a backup';return false}
 }
 function toast(msg){
@@ -69,10 +69,11 @@ function render(){
  }
  document.documentElement.classList.toggle('light',state.theme==='light');
  $('nav').innerHTML=Object.entries(tabs).map(([key,[n,name]])=>`<a href="#${key}" ${view===key?'class="active" aria-current="page"':''}>${ic(n,17)}${name}</a>`).join('');
- $('.tools').innerHTML=icon('theme',state.theme==='dark'?'sun':'moon','Switch theme')+icon('settings','settings','Settings & backup')+button('profile','SK','avatar','Study profile');
+ $('.tools').innerHTML=(hosted?cloudSync.menu():'')+icon('theme',state.theme==='dark'?'sun':'moon','Switch theme')+icon('settings','settings','Settings & backup')+button('profile','SK','avatar','Study profile');
  $('main').innerHTML=({today:dashboard,plan:roadmap,practice,resources,progress})[view]();
  if(state.coding?.current)$('main').insertAdjacentHTML('afterbegin',mockBanner());
  if(view==='practice'||view==='resources')results();
+ if(hosted)cloudSync.paint();
  tick()
 }
 function navigate(key,selected,mode=''){
@@ -281,7 +282,8 @@ function settings(){
  modal('Settings & backup',`<label>Exam target<input id="target" type="date" value="${state.exam}" min="2026-12-23"></label>
  <p>This is a planning estimate. Changing it moves the countdown and roadmap marker. The 45 scheduled sessions stay in place.</p>
  <div class="between"><b>Appearance</b>${button('theme','Use '+(state.theme==='dark'?'light':'dark')+' mode')}</div>
- <h3>Browser storage</h3><p>Progress, code and notes save in this browser profile. The local file and the live site have separate saves. To move progress, export a backup where you studied and restore it here. Back up before clearing site data or switching devices.</p>
+ ${hosted?'<div class="between"><b>Cloud sync</b>'+cloudSync.menu()+'</div>':''}
+ <h3>Browser storage</h3><p>The local file and live site have separate saves. Export here to move your work to another browser. On the live site, sign in to sync changes automatically. Restoring a backup while signed in also updates the cloud.</p>
  <div class="actions">${button('export',ic('download')+'Export backup','btn primary')+button('import',ic('upload')+'Restore backup')}</div>
  <details><summary>About the plan</summary><p>Regular days start with 120 minutes of coding and 60 of aptitude. Mock and revision scores can add up to 40 minutes of targeted coding. The first 23 days cover the core plan. The next 22 revisit the original drills with different PDF problems. Mock days include a 30-minute review outside the simulation and at most one extra drill.</p>
  <div class="actions">${external(official,'TCS pattern')+external(legacy,'Original planner')}</div></details>`)
@@ -418,7 +420,7 @@ calendarAtRender=localDay();
 if(Object.hasOwn(tabs,location.hash.slice(1)))view=location.hash.slice(1);
 render();if(!save())toast('Storage unavailable. Use Export backup to keep your work.');
 setInterval(tick,500);
-resumeCoding();
+cloudSync.init().finally(resumeCoding);
 setInterval(mockTick,500);
 setInterval(refreshCalendar,30000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshCalendar()});

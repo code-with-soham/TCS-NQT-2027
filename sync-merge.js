@@ -1,0 +1,73 @@
+'use strict';
+// Local appearance, navigation and focus timer remain device specific.
+// Exam clocks live in coding.current and always travel with the drafts.
+function studySnapshot(s){
+ const {version,exam,data,notes,mocks}=s;
+ const {current=null,history=[],revisions={}}=s.coding||{};
+ return JSON.parse(JSON.stringify({version,exam,data,notes,mocks,coding:{current,history,revisions}}))
+}
+function validSnapshot(snapshot){
+ return snapshot&&valid({...defaults(),...snapshot})&&snapshot.coding&&
+  Object.hasOwn(snapshot,'data')&&Object.hasOwn(snapshot,'notes')&&Object.hasOwn(snapshot,'mocks')
+}
+function mergeStudy(base,device,cloud,prefer=''){
+ const conflicts=new Set();
+ const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ const record=x=>x&&typeof x==='object'&&!Array.isArray(x);
+ const keys=(...objects)=>new Set(objects.flatMap(o=>Object.keys(o||{})));
+ function choose(b,l,r,label){
+  if(equal(l,r)||equal(b,r))return l;
+  if(equal(b,l))return r;
+  conflicts.add(label);
+  return prefer==='cloud'?r:l
+ }
+ function merge(b,l,r,label){
+  if(equal(l,r)||equal(b,r))return l;
+  if(equal(b,l))return r;
+  if(record(l)&&record(r)){
+   return Object.fromEntries([...keys(b,l,r)].map(k=>[k,merge(b?.[k],l[k],r[k],label)]))
+  }
+  return choose(b,l,r,label)
+ }
+ // Match attempts by their stable submission identity, never by array index.
+ function history(b,l,r,id,label){
+  if(equal(l,r)||equal(b,r))return [...l];
+  if(equal(b,l))return [...r];
+  const index=xs=>{
+   const counts=new Map();
+   return Object.fromEntries(xs.map(x=>{
+    const k=id(x),n=counts.get(k)||0;counts.set(k,n+1);
+    return [k+'#'+n,x]
+   }))
+  };
+  return Object.values(merge(index(b),index(l),index(r),label)).filter(Boolean)
+ }
+ const [b,l,r]=[base.coding,device.coding,cloud.coding];
+ const attempts=history(b.history,l.history,r.history,a=>a.start,'Mock attempts').sort((a,b)=>b.start-a.start);
+ const revisions=Object.fromEntries([...keys(b.revisions,l.revisions,r.revisions)].map(id=>{
+  const [old,left,right]=[b,l,r].map(x=>x.revisions[id]);
+  if(!left||!right)return [id,choose(old,left,right,'Revision history')];
+  const retries=history(old?.history||[],left.history,right.history,x=>x.submitted,'Revision scores').sort((a,b)=>a.submitted-b.submitted);
+  const pending=choose(old?.pending,left.pending,right.pending,'Pending revision');
+  return [id,{draft:merge(old?.draft,left.draft,right.draft,'Revision drafts'),
+   edited:choose(old?.edited,left.edited,right.edited,'Revision drafts'),history:retries,
+   pending:pending&&retries.some(x=>x.submitted===pending.submitted)?null:pending}]
+ }));
+ let current;
+ if(l.current&&r.current&&b.current&&l.current.start===r.current.start&&l.current.start===b.current.start&&
+    !l.current.submitted&&!r.current.submitted){
+  // Both devices may have edited different answers in the same timed mock.
+  const drafts=l.current.drafts.map((d,i)=>merge(b.current.drafts[i],d,r.current.drafts[i],'Mock draft '+(i+1)));
+  current={...l.current,drafts,index:l.current.index===b.current.index?r.current.index:l.current.index}
+ }else current=choose(b.current,l.current,r.current,'Active coding mock');
+ // A submitted mock must not restart on another device.
+ if(current&&attempts.some(a=>a.start===current.start))current=null;
+ const merged=JSON.parse(JSON.stringify({
+  version:1,exam:choose(base.exam,device.exam,cloud.exam,'Exam target'),
+  notes:merge(base.notes,device.notes,cloud.notes,'Session notes'),
+  data:merge(base.data,device.data,cloud.data,'Study tasks or drafts'),
+  mocks:history(base.mocks,device.mocks,cloud.mocks,JSON.stringify,'Manual mock scores'),
+  coding:{current,history:attempts,revisions}
+ }));
+ return {merged:studySnapshot(merged),conflicts:[...conflicts]}
+}

@@ -293,3 +293,13 @@ dialog:has(.workbench){width:min(1220px,96vw);max-height:94dvh}
  .adaptive-preview .badge{min-width:56px;padding:4px 6px}
  .mock-mode .choice{padding-inline:6px}
 }
+
+.cloud-button{gap:6px;white-space:nowrap}
+#cloud-login input[type=password]{width:100%;min-width:0;padding:11px;border:1px solid var(--line);border-radius:8px;background:var(--soft);color:var(--ink);font-size:16px}
+#cloud-login label.row,#cloud-panel label.row{display:flex;align-items:center;gap:8px}
+#cloud-login input[type=checkbox],#cloud-panel input[type=checkbox]{flex:none;width:16px;height:16px}
+#cloud-login [data-sync-info]:empty{display:none}
+@media(max-width:1100px){.tools:has(.cloud-button) .avatar{display:none}.tools .cloud-button{font-size:12px;padding-inline:7px}}
+@media(min-width:761px) and (max-width:985px){.tools .cloud-button span{display:none}}
+@media(max-width:490px){.tools .cloud-button{max-width:91px;white-space:normal;line-height:1.2}.tools .cloud-button svg{display:none}}
+@media(max-width:369px){.tools .cloud-button{max-width:67px}.tools .icon{width:30px}}

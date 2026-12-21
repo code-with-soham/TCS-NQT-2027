@@ -6,7 +6,15 @@ A 45-day coding-first study plan with C++17 practice, 90-minute fixed and adapti
 
 ## Save and move progress
 
-The app saves progress, notes, code, timers and mock attempts in browser storage. Use the same browser profile and site to continue. GitHub Pages hosts the app. It does not sync study data between devices.
+Use **Sign in** on the live dashboard with your personal sign-in code. Start on the device with your progress, wait for **Synced**, then sign in on the second device with the same code. Open **Settings & backup → Cloud sync** to sync immediately or sign out. This deployment has one private account. Keep the code in a password manager. It is also the key to your encrypted save.
+
+The browser saves edits locally first. While signed in, it checks for changes after edits, on reconnect, when the tab becomes visible, and periodically while open. Finish editing and close any open editor to apply pending updates. If the same field changes on both devices, open **Review** to download both versions and resolve the conflict. To avoid overlapping mock timers, use one device at a time during an exam.
+
+Tasks, session notes, the exam target, C++ drafts, active coding mocks, attempts and revision history sync. Appearance, navigation, local resources and the focus timer stay on each device. Signing out keeps the local copy unless you select the option to clear it. Use trusted browsers and keep a backup before clearing storage.
+
+### Moving an existing local save
+
+The local file uses separate browser storage. If your progress is there, migrate it before signing in on the live dashboard.
 
 1. Open the original dashboard where you studied.
 2. In **Settings & backup**, select **Export backup**. Keep the JSON file private.
@@ -24,3 +32,5 @@ Open `index.html` in a recent Chromium browser. For direct file links, keep the 
 
 GitHub Pages serves the root of the `main` branch. No build step is needed. See [compiler notes](compiler/README.md) for technical details and third-party licenses. Font and icon licenses are in `assets`.
 
+
+The sync API deploys separately from `sync-api/` as a Vercel Node function with a private Blob store. The server validates a bearer credential against the production-only `NQT_LOGIN_DIGEST` setting and stores an encrypted snapshot with conditional writes. Browser sessions and the personal code are excluded from study backups. JSON backups contain the study data in plain text. Keep them private.
