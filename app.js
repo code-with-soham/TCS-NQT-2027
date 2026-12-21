@@ -112,6 +112,7 @@ function dashboard(){
  <section class="card pad flow"><div class="between"><h2 class="label">${ic('notebook-pen',20)}Session notes</h2><small>Day ${day+1}</small></div>
  <textarea data-note="${day}" placeholder="What slowed you down? What will you try next time?" aria-label="Session notes">${esc(state.notes[day])}</textarea></section></div>
  <aside class="flow side">
+ ${readinessTile(items)}
  <section class="card pad timer"><h2 class="label">${ic('timer',21)}Focus timer</h2>
  <div class="digits" data-clock></div><div class="presets">${[25,45,90].map(m=>button('preset:'+m,m+' min','choice'+(m===state.timer.minutes?' active':''))).join('')}</div>
  <div class="row">${button('timer','','btn flex')+button('reset',ic('rotate-ccw',17),'btn','Reset timer')}</div></section>
@@ -215,7 +216,7 @@ function progress(){
  const notes=days.flatMap((d,i)=>state.notes[i]?[`<details><summary>Day ${i+1} · ${d.name}</summary><pre>${esc(state.notes[i])}</pre>${button('day:'+i,'Open day','chip')}</details>`]:[]);
  return heading('Progress',button('settings',ic('database-backup')+'Backup'))+`<div class="stats">
  ${stat('Days complete',dayCount+' / 45')+stat('Coding tasks complete',completed.filter(t=>t.type===0).length+' / '+studyTasks.filter(t=>t.type===0).length)+stat('Aptitude questions logged',tasks.reduce((n,t)=>n+(+data(t).attempts||0),0))}</div>
- <div class="grid"><div class="flow">${topicCard()}<section class="card pad flow"><h2>Completion by section</h2>${breakdown}</section>
+ <div class="grid"><div class="flow">${readinessCard()}${topicCard()}<section class="card pad flow"><h2>Completion by section</h2>${breakdown}</section>
  <section class="card pad flow"><div class="between"><h2>Coding mocks</h2>${button('coding','Open mocks','chip')}</div>${codingHistory()}</section>
  <section class="card pad flow"><div class="between"><h2>Full mock results</h2>${button('mock','Log mock','chip')}</div>${historyRows()}</section>
  <section class="card pad flow"><h2>Session notes</h2>${notes.join('')||'<p>No notes yet.</p>'}</section></div>

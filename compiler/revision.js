@@ -13,9 +13,9 @@ function validRevisions(c,isDraft,isResult){
    r.history.every(entry=>submission(entry)&&isResult(entry.result))
  })
 }
-function revisionItems(){
+function revisionItems(coding=state.coding){
  const byId=new Map();
- for(const a of [...(state.coding?.history||[])].reverse()){
+ for(const a of [...(coding?.history||[])].reverse()){
   a.results.forEach((result,j)=>{
    const id=questionId(a,j);
    if(!byId.has(id)){
@@ -29,7 +29,7 @@ function revisionItems(){
  }
  const items=Array.from(byId.values());
  for(const x of items){
-  x.record=state.coding.revisions?.[x.id];
+  x.record=coding.revisions?.[x.id];
   const retries=x.record?.history||[];
   x.retries=retries.length;
   x.events.push(...retries.map(r=>({...r,kind:'Retry'})));
@@ -153,6 +153,7 @@ function retryHistory(id,after=false){
  <div class="between exam-summary"><div><small>${questionOrigin(x.q)}</small>
  <h3>${esc(x.q.title)}</h3></div><strong class="${x.mastered?'green':'accent'}">${x.score}<small> / 50</small></strong></div>
  <div class="marks">${marks}</div>
+ ${after?readinessLink():''}
  ${scheduleDetails(x)}
  <div class="retry-trend"><b>${x.mastered?'Mastered':x.score/10+' of 5 passed'}</b>
  ${gain(change)} <span>vs ${after?'previous score':'first miss'}</span></div>
