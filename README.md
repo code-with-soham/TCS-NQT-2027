@@ -4,6 +4,14 @@
 
 A 45-day coding-first study plan with C++17 practice, 90-minute fixed and adaptive mocks, hidden-case scoring, weak-topic analysis, and spaced revision.
 
+## Weekly progress report
+
+Choose **Weekly report** in Progress or **Weekly progress report** in Quick access. Reports use local Monday–Sunday weeks and rebuild automatically from graded submissions. Use the arrows to review earlier weeks. Readiness is the rolling score as of the end of each period. Accuracy counts fully solved coding questions across all mocks submitted that week. Mock average includes partial credit. With no new mocks, the report leaves both weekly measures blank and still includes revision results.
+
+The report groups recurring errors by failed submission, highlights topics below 80% and shows how many retries passed. This week’s results update next week’s roadmap as you practise. When Monday arrives, the previous report continues to guide that week. The planner prioritises up to two topics below 85% and prefers drills matching repeated case feedback. Select a forecast day to open the session.
+
+The default mock interval is four days while rebuilding accuracy, three for timed practice and five for maintaining a confirmed 85+. Weekly hours, rest days, today’s override, due reviews, full simulations and the final exam taper can change these intervals. With no graded work in the reporting week, the regular daily planner applies.
+
 ## Coding mistake notebook
 
 Open **Mistake notebook** from Quick access, Progress, Smart revision or a graded result. The notebook reads existing fixed and adaptive mock results and revision history. It shows each graded question below 50/50, including unanswered questions. A later pass changes the question’s status to **Now passing** while keeping the earlier attempts. The notebook stays closed during a timed mock.

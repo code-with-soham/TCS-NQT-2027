@@ -128,6 +128,7 @@ function dashboard(){
  <section class="card pad quick"><h2>Quick access</h2>
  ${button('coding',ic('code-xml')+'Coding mock · 90 min'+ic('chevron-right',16),'')}
  ${button('smart',ic('rotate-ccw')+'Smart revision ('+items.filter(x=>x.schedule.ready).length+' due)'+ic('chevron-right',16),'')}
+ ${button('report',ic('chart-no-axes-column')+'Weekly progress report'+ic('chevron-right',16),'')}
  ${button('notebook',ic('notebook-pen')+'Mistake notebook'+ic('chevron-right',16),'')}
  ${button('topic-analysis',ic('chart-no-axes-column')+'Weak topics'+ic('chevron-right',16),'')}
  ${button('review',ic('bookmark')+'Flagged tasks ('+flagged().length+')'+ic('chevron-right',16),'')}
@@ -235,7 +236,7 @@ function progress(){
  const notes=days.flatMap((d,i)=>state.notes[i]?[`<details><summary>Day ${i+1} · ${d.name}</summary><pre>${esc(state.notes[i])}</pre>${button('day:'+i,'Open day','chip')}</details>`]:[]);
  return heading('Progress',button('settings',ic('database-backup')+'Backup'))+`<div class="stats">
  ${stat('Days studied',dayCount+' / 45')+stat('Coding tasks complete',completed.filter(t=>t.type===0).length+' / '+studyTasks.filter(t=>t.type===0).length)+stat('Aptitude questions logged',tasks.reduce((n,t)=>n+(+data(t).attempts||0),0))}</div>
- <div class="grid"><div class="flow">${readinessCard()}${topicCard()}<section class="card pad flow"><h2>Completion by section</h2><small>${coreDays} of 45 complete course checklists, including optional work</small>${breakdown}</section>
+ <div class="grid"><div class="flow">${reportCard()}${readinessCard()}${topicCard()}<section class="card pad flow"><h2>Completion by section</h2><small>${coreDays} of 45 complete course checklists, including optional work</small>${breakdown}</section>
  <section class="card pad flow"><div class="between"><h2>Coding mocks</h2>${button('coding','Open mocks','chip')}</div>${codingHistory()}</section>
  <section class="card pad flow"><div class="between"><h2>Full mock results</h2>${button('mock','Log mock','chip')}</div>${historyRows()}</section>
  <section class="card pad flow"><h2>Session notes</h2>${notes.join('')||'<p>No notes yet.</p>'}</section></div>

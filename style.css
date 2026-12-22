@@ -443,3 +443,22 @@ dialog:has(.workbench){width:min(1220px,96vw);max-height:94dvh}
  .book-practice{padding:12px}
  #notebook .retry-stats small{font-size:11px}
 }
+
+/* Weekly coding progress */
+#weekly-report{gap:15px}
+#weekly-report p{font-size:14px;line-height:1.5}
+.report-nav{text-align:center}
+.report-stats small{padding-inline:4px}
+.report-issues{display:grid;gap:10px;padding-top:14px;border-top:1px solid var(--line)}
+.report-issues>.between:not(.actions){font-size:14px}
+.report-plan{border-left:3px solid var(--accent)}
+.report-plan p{margin:5px 0 9px}
+.report-plan .linkrow{padding:11px 0}
+.report-plan .linkrow>span:first-child{min-width:34px;color:var(--muted)}
+.report-plan .linkrow:last-child{padding-bottom:0}
+@media(max-width:480px){
+ .report-stats small{font-size:11px}
+ .report-stats strong{font-size:19px}
+ .report-nav{gap:4px;font-size:14px}
+ #weekly-report .chip{padding:6px 9px;font-size:12px}
+}

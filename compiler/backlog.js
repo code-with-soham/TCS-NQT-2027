@@ -127,7 +127,7 @@ function buildStudyPlan(ranking,first=today(),options={}){
  }
  const minutes=Object.hasOwn(options,'minutes')?options.minutes:state.availability?.[iso(new Date())];
  const weekly=options.weekly??state.weekly??{};
- const schedule=baseStudyPlan(ranking,first,{...options,minutes,weekly,reserved});
+ const schedule=baseStudyPlan(ranking,first,{reports:weeklyReports,...options,minutes,weekly,reserved});
  const missing=schedule.slice(0,first).some(d=>!log[d.index]);
  const original=missing?baseStudyPlan([],0,{now:0,target:options.target??dayNo(state.exam),
   coding:{history:[]},items:[],metric:null}):null;

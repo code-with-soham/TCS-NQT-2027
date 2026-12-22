@@ -71,6 +71,14 @@ function baseStudyPlan(ranking,first=today(),options={}){
  const weekly=options.weekly||{};
  const recurring=i=>weekly[date(i).getDay()]??null;
  let focusDays=0;
+ const sessions=new Map();
+ const reports=options.reports||[];
+ const preferredLater=new Map();
+ for(const report of reports){
+  for(const task of report.strategy?.targets||[]){
+   if(task.preferred)preferredLater.set(task.preferred,Math.max(preferredLater.get(task.preferred)??-Infinity,report.start+7))
+  }
+ }
  for(const t of topicDrills){
   const i=data(t).assignedDay??options.reserved?.get(t.id);
   if(Number.isInteger(i)&&schedule[i]){
@@ -98,6 +106,14 @@ function baseStudyPlan(ranking,first=today(),options={}){
   };
   if(d.archive){
    d.run=[...course,...d.extra];attach();continue
+  }
+  // Last week's results steer the current calendar week. This week's
+  // results shape the upcoming week, including previews before Monday.
+  const report=reports.find(r=>at>=r.start+7&&at<r.start+14);
+  const coach=left>2&&report?.strategy;
+  if(coach){
+   d.strategy=coach;
+   if(left>7)policy.cadence=coach.cadence
   }
   const attempt=taken.get(at)||(i===first&&now<0?taken.get(now):null);
   const active=i===first&&coding?.current;
@@ -176,14 +192,22 @@ function baseStudyPlan(ranking,first=today(),options={}){
   if(d.full&&!slots.length)add(aptitude);
   if(!metric&&i>first&&left>2)policy.phase=mock?'Timed practice':'Core practice';
   if(mock)add(timed);
-  const limit=d.full?0:mock||slots.length>=2?1:policy.limit;
+  const usedDays=sessions.get(report)||0;
+  const coached=coach&&coach.targets.length&&usedDays<coach.days;
+  const limit=d.full?0:mock||slots.length>=2?1:coached&&left>7?coach.limit:policy.limit;
   const used=new Set(d.extra.map(t=>t.skill));
-  if(focusDays<3&&limit&&d.budget-plannedMinutes(d)>=20){
+  if((focusDays<3||coached)&&limit&&d.budget-plannedMinutes(d)>=20){
    focusDays++;
-   for(const row of focuses){
+   const order=coached?[...coach.targets.slice(usedDays%coach.targets.length),...coach.targets.slice(0,usedDays%coach.targets.length)]:[];
+   if(coached)sessions.set(report,usedDays+1);
+   // Continue to use daily rankings for spare slots, while keeping the
+   // weekly practice block tied to the specific topics that prompted it.
+   if(focusDays<=3)order.push(...focuses);
+   for(const row of order){
     if(d.extra.length>=limit||plannedMinutes(d)+20*(d.extra.length+1)>d.budget)break;
     if(used.has(row.skill))continue;
-    const t=[...free].find(t=>t.skill===row.skill);
+    const pool=[...free].filter(t=>t.skill===row.skill);
+    const t=pool.find(t=>t.id===row.preferred)||pool.find(t=>!(preferredLater.get(t.id)>i))||pool[0];
     if(!t)continue;
     used.add(t.skill);free.delete(t);
     d.extra.push({...t,day:i})
@@ -191,6 +215,9 @@ function baseStudyPlan(ranking,first=today(),options={}){
   }
   d.extra.sort((a,b)=>ranking.findIndex(r=>r.skill===a.skill)-ranking.findIndex(r=>r.skill===b.skill));
   for(const t of d.extra)add(t);
+  if(coach){
+   d.reportDrills=d.extra.filter(t=>d.run.includes(t)&&coach.targets.some(row=>row.skill===t.skill));
+  }
   // When the drill bank runs low, a hidden-test retry still trains the weak topic.
   if(i===first&&!mock&&!slots.length&&metric&&left>1&&!(custom&&retries.length)){
    const missed=items.filter(x=>x.score<50&&!x.record?.pending&&localDay(x.latest.submitted)<at);
@@ -260,6 +287,7 @@ function planSummary(d){
   else if(m?.accuracy<75)advice.push('You fully solved '+m.solved+' of '+2*m.n+'. Check boundary inputs and formatting before submitting.');
   else if(m?.speed<85)advice.push('Aim for a full solution in 37½ minutes.');
   else if(m?.missed&&m.revision<85)advice.push('You recovered '+m.recovered+' of '+m.missed+' missed questions. Keep your spaced reviews on schedule.');
+  if(d.reportDrills?.length)advice.push('Weekly focus · '+d.strategy.title+'.');
   if(focus.length)advice.push('Focus on '+focus.map(t=>t.tag+' ('+(topicRanking.find(r=>r.skill===t.skill)?.rate??'–')+'%)').join(' and ')+'.');
   if(!advice.length)advice.push('Practise today’s coding topics and check every test case.');
  }

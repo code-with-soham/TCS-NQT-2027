@@ -39,9 +39,10 @@ function analyzeCoding(coding){
  return rows.sort((a,b)=>(a.rate??101)-(b.rate??101)||last(a)-last(b)||b.recent.length-a.recent.length)
 }
 
-let studyPlan,studyTasks,topicRanking;
+let studyPlan,studyTasks,topicRanking,weeklyReports=[];
 function updateStudyPlan(){
  topicRanking=analyzeCoding(state.coding);
+ weeklyReports=reportPair(state.coding);
  studyPlan=buildStudyPlan(topicRanking);
  studyTasks=studyPlan.flatMap(d=>d.tasks);
  const log=recordForecast(studyPlan,today(),localDay(),state.planLog);
