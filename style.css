@@ -537,3 +537,21 @@ dialog:has(.workbench){width:min(1220px,96vw);max-height:94dvh}
  #objective .between{gap:6px}
  #objective .btn{padding-inline:10px}
 }
+
+.paper-choice,.exam-overview,.exam-compare{gap:10px}
+.paper-choice select,.exam-compare select,.exam-compare label{width:100%;min-width:0}
+.exam-compare,#comparison{grid-template-columns:minmax(0,1fr)}
+.compare-row{display:grid;align-items:center;grid-template-columns:minmax(0,1.5fr) repeat(3,minmax(0,1fr));gap:5px;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px;font-variant-numeric:tabular-nums}
+.compare-row>*:not(:first-child){text-align:right}
+.compare-row:nth-child(2){font-size:16px}
+@media(max-width:520px){
+ .compare-row{font-size:12px;grid-template-columns:1.35fr repeat(3,1fr);overflow-wrap:anywhere}
+ .compare-row:nth-child(2){font-size:13px}
+ .exam-compare select,.paper-choice select{font-size:13px}
+}
+
+.paper-trend{display:flex;align-items:stretch;gap:3px;margin:6px 0;min-height:98px;background:var(--soft);padding:5px;border-radius:10px}
+.paper-trend button{display:flex;flex-direction:column;justify-content:end;flex:1;min-width:0;gap:3px;font-size:11px;border-radius:6px}
+.paper-trend i{width:72%;max-width:36px;background:var(--primary);border-radius:4px 4px 0 0}
+.paper-trend button:hover{background:var(--card)}
+.paper-trend small{font-size:10px}

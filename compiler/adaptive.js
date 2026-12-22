@@ -11,6 +11,7 @@ const questionId=(a,i)=>a.mode==='adaptive'?a.ids[i]:a.paper+'-'+i;
 const revisionQuestion=id=>mockQuestions.get(id);
 const mockQuestion=(a,i)=>revisionQuestion(questionId(a,i));
 function questionOrigin(q){
+ if(q.paper>=100)return 'Exam '+pad(q.paper-99)+' · Q'+(q.index+1);
  return q.level?'Adaptive · '+q.level:'Paper '+pad(q.paper+1)+' · Q'+(q.index+1)
 }
 function activeQuestion(id){
@@ -21,6 +22,7 @@ function levelFor(rate){
  return rate===null||rate<40?'Easy':rate<80?'Medium':'Hard'
 }
 function validSelection(a){
+ if(a.fullExam?.form>1)return a.mode===undefined&&paperFor(a.fullExam)?.paper===a.paper&&!!mockQuestion(a,0)&&!!mockQuestion(a,1);
  if(a.mode===undefined)return Number.isInteger(a.paper)&&!!papers[a.paper];
  return a.mode==='adaptive'&&a.paper===undefined&&Array.isArray(a.ids)&&a.ids.length===2&&
   Array.isArray(a.rates)&&a.rates.length===2&&a.rates.every(x=>x===null||Number.isInteger(x)&&x>=0&&x<=100)&&
@@ -56,7 +58,7 @@ function adaptivePreview(a){
  <p>${baseline?'New topics start on Easy. ':''}Your last five mock and revision results per topic set the level. Recent scores count more. ${tested<topicRanking.length?'Use fixed papers to assess more topics.':''}</p>
  <small>Easy below 40% · Medium 40–79% · Hard 80% and up</small></div>`
 }
-function attemptLabel(a){return a.fullExam?'Exam coding · '+pad(a.paper+1):a.mode==='adaptive'?'Adaptive mock':'Paper '+pad(a.paper+1)}
+function attemptLabel(a){return a.fullExam?paperLabel(a.fullExam)+' · Coding':a.mode==='adaptive'?'Adaptive mock':'Paper '+pad(a.paper+1)}
 function questionLevel(a,i){
  if(a.mode!=='adaptive')return '';
  const q=mockQuestion(a,i),rate=a.rates[i];

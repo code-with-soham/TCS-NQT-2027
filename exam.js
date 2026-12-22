@@ -2,25 +2,25 @@
 const blockMs=25*60000;
 const inObjective=a=>a.fullExam?.section<examSections.length;
 const examKey=(s,i)=>s+'-'+i;
-function newExam(started){
- return {form:1,started,section:0,at:0,elapsed:[],answers:{},flags:{}}
+function newExam(started,form=1){
+ return {form,started,section:0,at:0,elapsed:[],answers:{},flags:{}}
 }
 function validFullExam(a){
  const f=a.fullExam;
- if(!f||a.mode!==undefined||f.form!==1||!Number.isSafeInteger(f.started)||f.started<=0||
+ if(!f||a.mode!==undefined||(f.form!==1&&(!Number.isInteger(f.form)||!paperFor(f)||paperFor(f).paper!==a.paper))||!Number.isSafeInteger(f.started)||f.started<=0||
     !Number.isInteger(f.section)||f.section<0||f.section>4||!Number.isInteger(f.at)||f.at<0||
     !Array.isArray(f.elapsed)||f.elapsed.length!==f.section||
     !f.elapsed.every(t=>Number.isInteger(t)&&t>=0&&t<=blockMs)||
     f.elapsed.reduce((n,t)=>n+t,f.started)!==a.start||
-    (inObjective(a)?a.submitted||f.at>=examSections[f.section].questions.length:f.at!==0))return false;
+    (inObjective(a)?a.submitted||f.at>=sectionsFor(f)[f.section].questions.length:f.at!==0))return false;
  const validMap=(map,check)=>map&&Object.getPrototypeOf(map)===Object.prototype&&Object.entries(map).every(([k,v])=>{
   const [s,i]=k.split('-').map(Number);
-  return k===examKey(s,i)&&s<=f.section&&!!examSections[s]?.questions[i]&&check(v)
+  return k===examKey(s,i)&&s<=f.section&&!!sectionsFor(f)[s]?.questions[i]&&check(v)
  });
  return validMap(f.answers,n=>Number.isInteger(n)&&n>=0&&n<4)&&validMap(f.flags,x=>x===true)
 }
 function sectionStats(f,s){
- const {questions,name}=examSections[s];
+ const {questions,name}=sectionsFor(f)[s];
  const rows=questions.map((q,i)=>{
   const k=examKey(s,i),answer=f.answers[k];
   return {q,i,answer,flag:f.flags[k],status:answer===undefined?'Skipped':answer===q.correct?'Correct':'Wrong'}
@@ -30,7 +30,7 @@ function sectionStats(f,s){
  return {name,rows,correct,wrong,skipped:total-correct-wrong,total,ms:f.elapsed[s]}
 }
 function fullStats(a){
- const f=a.fullExam,sections=examSections.map((_,s)=>sectionStats(f,s));
+ const f=a.fullExam,sections=sectionsFor(f).map((_,s)=>sectionStats(f,s));
  const sum=field=>sections.reduce((n,s)=>n+s[field],0);
  const correct=sum('correct'),wrong=sum('wrong'),coding=examScore(a);
  const points=correct+coding,max=sum('total')+100;
@@ -48,25 +48,39 @@ function fullHistory(){
  const entries=(state.coding?.history||[]).flatMap((a,i)=>{
   if(!a.fullExam)return [];
   const r=fullStats(a);
-  return [button('attempt-review:'+i,`<span class="flex">${r.points}/${r.max} · ${r.percent}%<small>${displayAttempt(a)} · ${r.correct}/80 MCQs · ${r.coding}/100 coding</small></span>${ic('chevron-right')}`,'linkrow')]
+  return [button('attempt-review:'+i,`<span class="flex">${paperLabel(a.fullExam)} · ${r.points}/${r.max}<small>${displayAttempt(a)} · ${r.correct}/80 MCQs · ${r.coding}/100 coding</small></span>${ic('chevron-right')}`,'linkrow')]
  });
- return entries.length?'<div class="attempts">'+entries.join('')+'</div>':'<p>Completed exams and answer reviews will appear here.</p>'
+ return entries.length?examHistorySummary()+'<div class="attempts">'+entries.join('')+'</div>':'<p>Completed exams and answer reviews will appear here.</p>'
 }
-function simulator(){
+function simulator(selected){
  const c=state.coding??={current:null,history:[]};
  if(c.current?.fullExam)return openCoding();
- const next=papers.findIndex((_,i)=>!c.history.some(a=>a.paper===i));
- const pick=next<0?(c.history.find(a=>a.paper!==undefined).paper+1)%papers.length:next;
+ const past=examAttempts();
+ const records=examPapers.map(p=>past.filter(x=>x.a.fullExam.form===p.form));
+ const chosen=selected??Math.max(2,records.findIndex(r=>!r.length)+2);
  modal('Full exam simulator',`<div class="between"><span class="badge">TCS NQT practice</span><b class="row">${ic('timer')}3 h 10 min</b></div>
+ ${c.current?'':`<div class="flow paper-choice">
+ <div class="between"><h3>Choose a paper</h3><small>${records.filter(r=>r.length).length} / 10 completed</small></div>
+ <select aria-label="Full exam paper" id="full-paper">${examPapers.map((p,j)=>{
+  const taken=records[j];
+  return `<option value="${p.form}" ${chosen===p.form?'selected':''}>${paperLabel(p)} · ${taken.length?'Best '+Math.max(...taken.map(x=>x.stats.points))+'/180':'New'}</option>`
+ }).join('')}</select>
+ <div id="paper-info" aria-live="polite"></div></div>`}
  <div class="note exam-list">${[...examSections,{name:'C++ coding'}].map((s,i)=>`<div class="row"><small>${pad(i+1)}</small><b class="flex">${s.name}</b><span>${s.questions?.length||2} Q</span><b>${i===4?90:25} min</b></div>`).join('')}</div>
- <p>One 80-question practice set repeats on retakes. Choose a coding paper from the mock bank. Each correct MCQ earns 1 point and each passed hidden test earns 10. No deductions. Total 180 points.</p>
+ <p>Each paper has its own 80 MCQs and two C++ problems. Retakes use the same questions. Each correct MCQ earns 1 point and each passed hidden test earns 10. No deductions. Total 180 points.</p>
  <p><b>Continuous timer.</b> Each section locks when submitted or timed out. Unused time expires. Closing the page keeps the clock running. Grading resumes when you return.</p>
- ${c.current?'<p>Finish the current coding mock before starting a full exam.</p>'+button('coding','Resume coding mock','btn primary'):`<label>Coding paper<select id="full-paper">${papers.map((_,i)=>{
-  const n=c.history.filter(a=>a.paper===i).length;
-  return `<option value="${i}" ${pick===i?'selected':''}>Paper ${pad(i+1)} · ${n?n+' prior attempt'+(n===1?'':'s'):'New'}</option>`
- }).join('')}</select></label>${button('full-start',ic('play',16)+'Start 190-minute exam','btn primary')}`}
+ ${c.current?'<p>Finish the current coding mock before starting a full exam.</p>'+button('coding','Resume coding mock','btn primary'):button('full-start',ic('play',16)+'Start 190-minute exam','btn primary')}
  <small>Timings follow the ${external(official,'2026 hiring pattern','arrow-up-right','accent')}. Questions and scoring are for practice. The 2027 exam may change.</small>
- <h3>Exam reports</h3>${fullHistory()}`)
+ <h3>Exam reports</h3>${fullHistory()}`);
+ if(!c.current){
+  const select=$('#full-paper');
+  select.onchange=()=>{
+   const index=Number(select.value)-2,list=records[index];
+   const description=['Build speed with direct calculations and basic C++ loops.','Combine multiple steps and handle edge cases in C++.','Plan multi-step solutions and choose efficient algorithms.'][index<3?0:index<7?1:2];
+   $('#paper-info').innerHTML=`<small>${description}</small>${list.length?`<p>${list.length} taken · Last ${list[0].stats.points}/180</p>`:''}`
+  };
+  select.onchange()
+ }
 }
 // a.start is the start of the current section. In the final block it is
 // precisely the start used by the existing coding speed and grading logic.
@@ -100,8 +114,8 @@ function objectiveTick(a,open=false,early=false){
  })
 }
 function showObjective(a){
- const f=a.fullExam,s=f.section,i=f.at,{name,questions}=examSections[s],q=questions[i];
- modal('Section '+(s+1)+' of 5',`<div id="objective" class="flow">
+ const f=a.fullExam,s=f.section,i=f.at,{name,questions}=sectionsFor(f)[s],q=questions[i];
+ modal((f.form===1?'Original':'P'+pad(f.form-1))+' · Section '+(s+1)+'/5',`<div id="objective" class="flow">
  <div><div class="between"><h3>${name}</h3><small>${i+1} / ${questions.length}</small></div>
  <div class="exam-steps">${Array.from({length:5},(_,j)=>`<i class="${j<s?'done':j===s?'now':''}"></i>`).join('')}</div></div>
  <div class="exam-prompt" tabindex="-1">${esc(q.prompt)}</div>
@@ -135,7 +149,12 @@ function refreshChoices(f){
 document.addEventListener('click',e=>{
  const [act,arg]=e.target.closest('[data-act]')?.dataset.act.split(':')||[];
  if(act==='simulator')return simulator();
- if(act==='full-start'&&$('#full-paper'))return startCoding({paper:Number($('#full-paper').value)},true);
+ if(act==='full-start'&&$('#full-paper')){
+  const form=Number($('#full-paper').value);
+  return startCoding({paper:examPapers[form-2].paper},form)
+ }
+ if(act==='full-compare')return compareExams(arg===undefined?null:+arg);
+ if(act==='full-retake')return simulator(+arg);
  if(act==='full-code')return reviewAttempt(+arg,true);
  const a=state.coding?.current;
  if(!act?.startsWith('full-')||!a||!inObjective(a)||!$('#objective'))return;
@@ -146,7 +165,7 @@ document.addEventListener('click',e=>{
   case 'full-clear':delete f.answers[k];break;
   case 'full-flag':if(f.flags[k])delete f.flags[k];else f.flags[k]=true;break;
   case 'full-go':
-   if(!examSections[f.section].questions[+arg])return;
+   if(!sectionsFor(f)[f.section].questions[+arg])return;
    f.at=+arg;mockSave();showObjective(a);return;
   case 'full-next':{
    const {skipped,rows}=sectionStats(f,f.section);
@@ -188,15 +207,16 @@ function examBreakdown(name,score,total,ms,detail){
 function fullReport(a,index){
  const r=fullStats(a),f=a.fullExam;
  modal('Full exam report',`<div class="exam-summary between">
- <div><small>${displayAttempt(a)}</small><h3>${r.points} / ${r.max} practice points</h3><small>${examDuration(a.submitted-f.started)} used</small></div>
+ <div><b>${paperLabel(f)}</b><br><small>${displayAttempt(a)}</small><h3>${r.points} / ${r.max} practice points</h3><small>${examDuration(a.submitted-f.started)} used</small></div>
  <strong class="accent">${r.percent}%</strong></div>
+ <div class="actions">${examAttempts().length>1?button('full-compare:'+index,'Compare attempts','btn primary'):''}${f.form>1?button('full-retake:'+f.form,'Retake paper'):''}</div>
  <div class="note"><b>MCQ accuracy · ${r.accuracy}</b> ${r.correct+r.wrong?'of attempted questions':'No questions attempted'}
  <p>${r.correct} correct · ${r.wrong} wrong · ${r.skipped} skipped</p></div>
  <div class="flow">${r.sections.map(s=>examBreakdown(s.name,s.correct,s.total,s.ms,`${s.correct} right · ${s.wrong} wrong · ${s.skipped} skipped`)).join('')}
  ${examBreakdown('C++ coding',r.coding,100,a.submitted-a.start,`${r.coding/10}/10 tests passed · ${a.results.filter(x=>questionScore(x)===50).length}/2 solved`)}</div>
  <small>1 point per correct MCQ and 10 per passed test. Only the coding section counts toward coding readiness. This practice score has no official cutoff.</small>
  <div class="note flow"><h3>What to work on</h3>${examAdvice(r).map(t=>'<p>'+esc(t)+'</p>').join('')}</div>
- <h3>Coding · Paper ${pad(a.paper+1)}</h3>
+ <h3>Coding · ${f.form===1?'Original set '+pad(a.paper+1):paperLabel(f)}</h3>
  ${a.results.map((x,i)=>`<div class="between"><span>${esc(mockQuestion(a,i).title)}</span><b>${questionScore(x)}/50</b></div>`).join('')}
  <div class="actions">${button('full-code:'+index,'Review code & errors','btn primary')+button('smart','Smart revision')}</div>
  <h3>Answer review</h3>

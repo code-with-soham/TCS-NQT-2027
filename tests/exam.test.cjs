@@ -4,7 +4,7 @@ const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 function load(){
  const ctx=vm.createContext({document:{addEventListener(){}},mergeForecasts:()=>({})});
  const run=code=>vm.runInContext(code,ctx);
- for(const name of ['compiler/mock','exam-bank','exam','sync-merge']){
+ for(const name of ['compiler/mock','exam-bank','papers/aptitude','papers/reasoning','papers/verbal','papers/bank','papers/compare','exam','sync-merge']){
   run(fs.readFileSync(path.join(__dirname,'..',name+'.js'),'utf8'))
  }
  run(`const a={start:1000,fullExam:newExam(1000),submitted:0,drafts:[{},{}],index:0};

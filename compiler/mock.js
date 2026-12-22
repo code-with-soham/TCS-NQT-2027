@@ -68,7 +68,7 @@ function openCoding(adaptive=false){
   showQuestion(c.current.index);return
  }
  const next=papers.findIndex((_,i)=>!c.history.some(a=>a.paper===i));
- const pick=next<0?(c.history.find(a=>a.paper!==undefined).paper+1)%papers.length:next;
+ const pick=next<0?(c.history.find(a=>papers[a.paper]).paper+1)%papers.length:next;
  const selection=adaptive?adaptiveSelection(c):null;
  modal('Coding mock',`<div class="mock-intro flow">
   <div class="actions"><span class="badge">C++17</span><b>2 questions</b><span class="muted">·</span><b>90 minutes</b></div>
@@ -95,14 +95,14 @@ function openCoding(adaptive=false){
   startCoding(selection)
  }
 }
-function startCoding(selection,full=false){
+function startCoding(selection,form=0){
  if(state.coding.current)return openCoding();
  state.coding.current={...selection,index:0,start:Date.now(),submitted:0,
   drafts:Array.from({length:2},()=>({code:cppTemplate,stdin:'',expected:'',note:''})),results:[]};
  const a=state.coding.current;
- if(full)a.fullExam=newExam(a.start);
+ if(form)a.fullExam=newExam(a.start,form);
  if(!mockSave()){state.coding.current=null;return}
- render();if(full)showObjective(a);else showQuestion(0)
+ render();if(form)showObjective(a);else showQuestion(0)
 }
 function saveMockDraft(a,key,value){
  if(a.submitted||mockExpired(a)){submitCoding();return}
@@ -121,7 +121,7 @@ function showQuestion(i){
  <div class="actions">${button('exam-question:'+(1-i),i?'Previous question':'Next question')+button('submit-exam','Submit both','btn primary')}</div>
  <small>Both drafts save automatically. Closing this window keeps the clock running.</small>`;
  const draft=a.drafts[i];
- modal(a.fullExam?'5 of 5 · Coding':a.mode==='adaptive'?'Adaptive mock':'Coding mock · '+pad(a.paper+1),codingWorkspace({},nav+questionLevel(a,i),notes,actions,{title:q.title,prompt:q.prompt,cases:[q.sample],draft}));
+ modal(a.fullExam?(a.fullExam.form===1?'Original':'P'+pad(a.fullExam.form-1))+' · Coding 5/5':a.mode==='adaptive'?'Adaptive mock':'Coding mock · '+pad(a.paper+1),codingWorkspace({},nav+questionLevel(a,i),notes,actions,{title:q.title,prompt:q.prompt,cases:[q.sample],draft}));
  $('#dlgTitle').insertAdjacentHTML('afterend',`<b class="exam-clock row">${ic('timer',17)}<span data-exam-clock>${examTime(a)}</span></b>`);
  setupEditor()
 }
@@ -267,7 +267,7 @@ function reviewAttempt(i,codeOnly=false){
    ${score<50?`<div class="actions between"><label class="row"><input type="checkbox" data-reviewed="${i}:${j}" ${r.reviewed?'checked':''}>Mistakes reviewed</label>${button('retry-question:'+questionId(a,j),ic('rotate-ccw',15)+'Retry question','chip')}</div>`:''}
   </section>`
  }).join('')}
- <div class="actions">${button('coding','All attempts')+button('topic-analysis','Weak topics')+(a.mode==='adaptive'?button('adaptive','Next adaptive mock','btn primary'):button('retake:'+a.paper,'Retake paper','btn primary'))}</div>`);
+ <div class="actions">${button('coding','All attempts')+button('topic-analysis','Weak topics')+(a.fullExam?button('simulator','Full exam papers','btn primary'):a.mode==='adaptive'?button('adaptive','Next adaptive mock','btn primary'):button('retake:'+a.paper,'Retake paper','btn primary'))}</div>`);
  // Another attempt may finish in the background and shift history indices.
  $$('.review-question').forEach((section,j)=>{
   section.addEventListener('input',e=>{

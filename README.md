@@ -16,7 +16,11 @@ A 45-day coding-first study plan with C++17 practice, 90-minute fixed and adapti
 | Advanced quant and reasoning | 15 | 25 | 15 |
 | C++ coding | 2 | 90 | 100 |
 
-The same 80 original MCQs appear on each attempt. Pick a coding paper from the fixed mock bank. Each correct MCQ earns one point and each passed hidden coding test earns ten. Wrong and blank answers earn zero. These practice weights give coding 100 of the 180 available points.
+Choose from **10 fixed papers** with 800 distinct MCQ prompts and 20 dedicated C++ problems. Papers 01–03 are Easy, 04–07 are Medium and 08–10 are Hard. Several questions practise related concepts with different inputs. Each paper retains the same questions, option order and coding tests on retakes. Older attempts keep their original questions under **Original exam**.
+
+The simulator suggests the first unattempted paper. Pick a paper to see your previous result. **Compare attempts** shows the selected result against another completed full exam, preferring a retake of the same paper. Review the total, five section scores, MCQ accuracy, skips and time spent. The recent score chart opens individual reports. Scores are raw and difficulty labels are practice estimates.
+
+Each correct MCQ earns one point and each passed hidden coding test earns ten. Wrong and blank answers earn zero. These practice weights give coding 100 of the 180 available points.
 
 Flag questions and change answers within the current section. Submission locks that section and starts the next immediately. Closing or refreshing the page leaves deadlines unchanged. If time expires while the page is closed, grading resumes when you return. Use one device at a time and wait for **Synced** before switching devices.
 
