@@ -126,13 +126,14 @@ function buildStudyPlan(ranking,first=today(),options={}){
   for(const id of log[i]?.ids||[])if(drillById.has(id)&&!reserved.has(id))reserved.set(id,i)
  }
  const minutes=Object.hasOwn(options,'minutes')?options.minutes:state.availability?.[iso(new Date())];
- const schedule=baseStudyPlan(ranking,first,{...options,minutes,reserved});
+ const weekly=options.weekly??state.weekly??{};
+ const schedule=baseStudyPlan(ranking,first,{...options,minutes,weekly,reserved});
  const missing=schedule.slice(0,first).some(d=>!log[d.index]);
  const original=missing?baseStudyPlan([],0,{now:0,target:options.target??dayNo(state.exam),
   coding:{history:[]},items:[],metric:null}):null;
  schedule.backlog=rescheduleMissed(schedule,first,ranking,log,original);
- const d=schedule[first];
- if(d.available>0&&d.left>0&&!d.run.length&&!d.blocked){
+ for(const d of schedule.slice(first)){
+  if(!d.available||d.left<=0||d.run.length||d.blocked)continue;
   const task=d.tasks.find(t=>t.type===0&&t.min===30)||d.tasks.find(t=>t.type===0);
   if(task)d.run.push(warmupStep(task,Math.min(29,d.budget)))
  }

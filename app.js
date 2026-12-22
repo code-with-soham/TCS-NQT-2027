@@ -24,8 +24,10 @@ function valid(s){
  const record=o=>o&&Object.getPrototypeOf(o)===Object.prototype;
  const strings=o=>record(o)&&Object.values(o).every(v=>typeof v==='string');
  const dateOK=v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v)&&iso(new Date(v+'T12:00'))===v;
- const availability=s.availability;
- return record(s)&&(availability===undefined||record(availability)&&Object.entries(availability).every(([k,m])=>dateOK(k)&&Number.isInteger(m)&&m>=0&&m<=1440))&&validPlanLog(s.planLog)&&validCoding(s.coding)&&s.version===1&&['dark','light'].includes(s.theme)&&dateOK(s.exam)&&strings(s.notes)&&record(s.data)&&
+ const {availability,weekly}=s;
+ const validMinutes=m=>Number.isInteger(m)&&m>=0&&m<=1440;
+ if(weekly!==undefined&&(!record(weekly)||!Object.entries(weekly).every(([k,m])=>/^[0-6]$/.test(k)&&validMinutes(m))))return false;
+ return record(s)&&(availability===undefined||record(availability)&&Object.entries(availability).every(([k,m])=>dateOK(k)&&validMinutes(m)))&&validPlanLog(s.planLog)&&validCoding(s.coding)&&s.version===1&&['dark','light'].includes(s.theme)&&dateOK(s.exam)&&strings(s.notes)&&record(s.data)&&
  Object.entries(s.data).every(([k,v])=>record(v)&&(drillById.has(k)?Number.isInteger(v.assignedDay)&&!!days[v.assignedDay]:tasks.some(t=>t.id===k))&&Object.entries(v).every(([field,x])=>{
   if(field==='assignedDay')return drillById.has(k);
   if(field==='warmup')return Number.isInteger(x)&&x>0&&x<30;
@@ -139,8 +141,8 @@ function targetCard(){
 function roadmap(){
  const items=revisionItems();
  return heading('Study roadmap',button('today','Today '+ic('arrow-right',16)))+`<div class="flow"><p>The forecast updates with your readiness, weak topics and exam date. Open a day to see its priorities. Past dates show the course checklist.</p>
- ${targetCard()}${backlogSummary(studyPlan[today()])}<section class="card">${studyPlan.map((d,i)=>`<button class="planrow" data-act="day:${i}">
- <b class="${i===today()?'accent':'muted'}">Day ${pad(i+1)}</b><span class="flex">${planTitle(d)}<small>${fmt(date(i),false)} · ${d.archive?d.phase:d.policy.phase} · ${d.run.length?duration(plannedMinutes(d)):'Optional'}${d.graded?' · Timed mock':''}${d.carry.length?' · '+d.carry.length+' catch-up':''}${d.run.filter(t=>t.skill).length?' · '+d.run.filter(t=>t.skill).length+' targeted':''}${iso(date(i))===state.exam?' · Target date':''}${roadmapReviews(i,items)}</small></span>
+ ${targetCard()}<div class="week-summary">${weeklyButton()}${availabilityButton(studyPlan[today()])}</div>${backlogSummary(studyPlan[today()])}<section class="card">${studyPlan.map((d,i)=>`<button class="planrow" data-act="day:${i}">
+ <b class="${i===today()?'accent':'muted'}">Day ${pad(i+1)}</b><span class="flex">${planTitle(d)}<small>${weekdayName(date(i).getDay()).slice(0,3)} ${fmt(date(i),false)} · ${d.archive?d.phase:d.policy.phase} · ${d.run.length?duration(plannedMinutes(d)):d.available===0?'Off':'Optional'}${d.available>0?' / '+duration(d.available):''}${d.override?' override':''}${d.graded?' · Timed mock':''}${d.carry.length?' · '+d.carry.length+' catch-up':''}${d.run.filter(t=>t.skill).length?' · '+d.run.filter(t=>t.skill).length+' targeted':''}${iso(date(i))===state.exam?' · Target date':''}${roadmapReviews(i,items)}</small></span>
  ${!d.run.length?'':plannedCount(d)===d.run.length?ic('circle-check'):`<small>${plannedCount(d)} / ${d.run.length}</small>`}${ic('chevron-right',16)}</button>`).join('')}</section></div>`
 }
 function toolbar(options,placeholder){
@@ -298,6 +300,7 @@ function settings(){
  modal('Settings & backup',`<label>Exam target<input id="target" type="date" value="${state.exam}" min="2026-12-23"></label>
  <p>Set your expected exam date. The planner adjusts future practice, mock timing and final review within the 45-day course.</p>
  ${studyPlan[today()].left>0?'<div class="between"><b>Today’s time</b>'+availabilityButton(studyPlan[today()])+'</div>':''}
+ <div class="between"><b>Recurring hours</b>${weeklyButton()}</div>
  <div class="between"><b>Appearance</b>${button('theme','Use '+(state.theme==='dark'?'light':'dark')+' mode')}</div>
  ${hosted?'<div class="between"><b>Cloud sync</b>'+cloudSync.menu()+'</div>':''}
  <h3>Browser storage</h3><p>The local file and live site have separate saves. Export here to move your work to another browser. On the live site, sign in to sync changes automatically. Restoring a backup while signed in also updates the cloud.</p>

@@ -105,7 +105,9 @@ function dailyReviewBlock(selected,items,rows){
  </section>`
 }
 function roadmapReviews(index,items){
- const rows=dailyReviews(index,items);
+ const d=studyPlan[index];
+ const rows=d.archive?dailyReviews(index,items):d.run.filter(t=>t.kind==='review')
+  .map(t=>({status:t.complete?'done':index===today()?'due':'planned'}));
  if(!rows.length)return '';
  const outstanding=rows.filter(r=>r.status!=='done').length;
  const n=outstanding||rows.length;

@@ -39,11 +39,38 @@ function reviewStep(row){
  return {kind:'review',title:x.q.title,complete,min:15,action:(complete?'retry-history:':'retry-question:')+x.id,
   detail:'Day '+reviewDays[round]+' review · '+(complete?score+'/50':x.record?.pending?'Grading…':status==='due'?'Due now':'Planned')}
 }
+// Forecast one round at a time. A postponed review shifts later rounds
+// without changing the actual due date or recording a pass.
+function reviewForecast(items){
+ const pending=items.filter(x=>!x.mastered&&x.schedule.due!=null)
+  .map(x=>({x,round:x.schedule.round,due:x.schedule.due}));
+ return {
+  rows(at,current){
+   const rows=[];
+   for(const x of items){
+    const visit=x.schedule.visits.get(at);
+    if(visit)rows.push({x,round:visit.round,score:visit.score,status:'done'})
+   }
+   for(const row of pending.filter(r=>r.due<=at&&!r.x.schedule.visits.has(at)).sort((a,b)=>a.due-b.due)){
+    rows.push({...row,status:current?'due':'planned',pending:row})
+   }
+   return rows
+  },
+  reserve(row,at){
+   const next=++row.round;
+   row.due=next<reviewDays.length?at+reviewDays[next]-reviewDays[next-1]:Infinity
+  }
+ }
+}
 function baseStudyPlan(ranking,first=today(),options={}){
  const {now=localDay(),target=dayNo(state.exam),coding=state.coding,items=revisionItems(coding),
   metric=assessCoding(coding,items)}=options;
  const schedule=days.map((d,index)=>({...d,index,tasks:[...d.tasks],extra:[],optional:[]}));
  const free=new Set(topicDrills);
+ const forecast=reviewForecast(items);
+ const weekly=options.weekly||{};
+ const recurring=i=>weekly[date(i).getDay()]??null;
+ let focusDays=0;
  for(const t of topicDrills){
   const i=data(t).assignedDay??options.reserved?.get(t.id);
   if(Number.isInteger(i)&&schedule[i]){
@@ -73,11 +100,11 @@ function baseStudyPlan(ranking,first=today(),options={}){
   }
   const attempt=taken.get(at)||(i===first&&now<0?taken.get(now):null);
   const active=i===first&&coding?.current;
-  const rows=dailyReviews(i,items,now);
-  const reviews=rows.slice().sort((a,b)=>Number(b.status==='done')-Number(a.status==='done'));
-  // Keep a stable amount of review time even as individual retries are graded.
-  const custom=i===first&&Number.isInteger(options.minutes);
-  d.available=custom?options.minutes:null;
+  const reviews=forecast.rows(at,i===first);
+  d.weekly=recurring(at);
+  d.override=i===first&&Number.isInteger(options.minutes);
+  d.available=d.override?options.minutes:d.weekly;
+  const custom=d.available!==null;
   const reviewLimit=left===1?2:3;
   const dueCount=reviews.filter(r=>r.status!=='done').length;
   d.moreReviews=dueCount;
@@ -90,7 +117,9 @@ function baseStudyPlan(ranking,first=today(),options={}){
   // Forecast later mock slots from the latest real or planned assessment.
   const gap=at-previous;
   const full=!!d.mock&&left>2;
-  const nextFull=days[i+1]?.mock&&left>3;
+  // Avoid skipping a usable mock slot for a simulation day with too little time.
+  const nextFull=days[i+1]?.mock&&left>3&&
+   (recurring(i+1)??190)>=90+15*Math.min(3,forecast.rows(i+1,false).length);
   const due=gap>=policy.cadence||left===3&&gap>=2;
   const scheduled=left>2&&(full&&gap>=2||due&&(!nextFull||!Number.isFinite(previous)));
   const adaptive=active?active.mode==='adaptive':attempt?attempt.mode==='adaptive':!!metric&&!metric.provisional&&weak.length>0;
@@ -102,7 +131,7 @@ function baseStudyPlan(ranking,first=today(),options={}){
    if(!step||d.run.includes(step)||plannedMinutes(d)+step.min>d.budget)return;
    d.run.push(step)
   };
-  const slots=reviews.slice(0,reviewLimit).map(reviewStep);
+  const slots=reviews.slice(0,reviewLimit);
   const retries=i===first?items.filter(x=>x.latest?.kind==='Retry'&&localDay(x.latest.submitted)===at):[];
   if(committed)previous=at;
   if(custom){
@@ -127,7 +156,12 @@ function baseStudyPlan(ranking,first=today(),options={}){
    if(!custom&&!active)d.run.push(timed);
    d.graded=true;attach();continue
   }
-  for(const t of slots)if(!custom||!t.complete)add(t);
+  for(const row of slots){
+   if(custom&&row.status==='done')continue;
+   const step=reviewStep(row);
+   add(step);
+   if(row.pending&&d.run.includes(step))forecast.reserve(row.pending,at)
+  }
   d.moreReviews=dueCount-d.run.filter(t=>t.kind==='review'&&!t.complete).length;
   // A short day never shortens the exam clock or pretends a mock took place.
   const mock=committed||scheduled&&plannedMinutes(d)+90<=d.budget;
@@ -143,7 +177,8 @@ function baseStudyPlan(ranking,first=today(),options={}){
   if(mock)add(timed);
   const limit=d.full?0:mock||slots.length>=2?1:policy.limit;
   const used=new Set(d.extra.map(t=>t.skill));
-  if(i<first+3){
+  if(focusDays<3&&limit&&d.budget-plannedMinutes(d)>=20){
+   focusDays++;
    for(const row of focuses){
     if(d.extra.length>=limit||plannedMinutes(d)+20*(d.extra.length+1)>d.budget)break;
     if(used.has(row.skill))continue;
@@ -231,8 +266,9 @@ function planSummary(d){
  <div class="between"><b>${d.policy.phase}</b>${button('plan-info','Why this plan?','chip')}</div>
  <div class="plan-goal"><b>${score}</b><span>${until} · ${fmt(new Date(state.exam+'T12:00'),false)}</span></div>
  <p>${esc(advice.join(' '))}</p>
+ ${d.left>0?`<div class="week-summary"><small>${weekdayName(date(d.index).getDay())} · ${d.available===null?'Automatic':timeLabel(d.available)}${d.override?' override':''}</small>${weeklyButton()}</div>`:''}
  ${backlogSummary(d)}
- ${d.moreReviews>0&&d.left>0?button('smart',d.moreReviews+' more reviews in Smart revision','chip'):''}
+ ${d.moreReviews>0&&d.left>0&&d.index===today()?button('smart',d.moreReviews+' more reviews in Smart revision','chip'):''}
  </div>`
 }
 function planRows(d){
@@ -250,11 +286,11 @@ function planRows(d){
 }
 function openPlanStep(d,step){
  if(!step.kind){openTask(step);return}
- if(step.kind==='warmup'){openTask(step.task,step);return}
+ if(step.kind==='warmup'&&d.index<=today()){openTask(step.task,step);return}
  if(!step.complete&&d.index>today()){
   modal('Planned for '+fmt(date(d.index)),`<h3>${esc(step.title)}</h3>
    <p>This is a forecast. A graded attempt counts on the day you submit it. Your plan updates as your scores change.</p>
-   <div class="actions">${button('today','Go to today','btn primary')+button(step.kind==='mock'?step.action:'smart','Practise now')}</div>`);
+   <div class="actions">${button('today','Go to today','btn primary')+(step.kind==='warmup'?'':button(step.kind==='mock'?step.action:'smart','Practise now'))}</div>`);
   return
  }
  if(step.kind==='mock'){
@@ -277,12 +313,12 @@ function planInfo(){
  <h3>${next?'Next timed mock · '+fmt(date(next.index),false):'No more timed mocks scheduled'}</h3>
  <p>${d.left>2?'Your current pace is a graded mock every '+d.policy.cadence+' days. Full simulations and the last week can change this rhythm. Start with fixed papers to cover different topics, then practise weak areas in adaptive mocks.':'No new timed mocks in the final two days. Review earlier errors and keep the day before your exam short.'}</p>
  <h3>Daily workload</h3>
- <p>The next three days prioritise your lowest topic scores. Each day can include up to two 20-minute drills. Started drills keep their dates. Timed papers and spaced reviews replace exercises to make room.</p>
+ <p>The next three available study days prioritise your lowest topic scores. Each day can include up to two 20-minute drills. Started drills keep their dates. Timed papers and spaced reviews replace exercises to make room.</p>
  <p>Allow 15 minutes per spaced review. The first three fit into most days. Extra reviews remain in Smart revision. Complete the scheduled steps to finish your daily plan. Optional practice stays accessible.</p>
  <p>Missed tasks use spare time or replace an untouched exercise. Optional practice stays optional. Timed mocks and spaced reviews follow their own schedules.</p>
  <p>Only graded mocks and hidden-test retries change readiness. Checking off a task tracks practice.</p>
  <h3>Upcoming sessions</h3>
- ${studyPlan.slice(day,day+7).filter(x=>!x.archive&&x.left>=0).map(x=>button('day:'+x.index,`<span class="flex">${fmt(date(x.index),false)} · ${x.policy.phase}<small>${x.run.filter(t=>t.kind||t.skill||x.carry.includes(t)).map(t=>esc(t.title)).join(' · ')||x.name}</small></span>${x.run.length?duration(plannedMinutes(x)):'Optional'}${ic('chevron-right',16)}`,'linkrow')).join('')||'<p>Update your target date to see new sessions.</p>'}
+ ${studyPlan.slice(day,day+7).filter(x=>!x.archive&&x.left>=0).map(x=>button('day:'+x.index,`<span class="flex">${fmt(date(x.index),false)} · ${x.available===0?'Day off':x.policy.phase}<small>${x.run.filter(t=>t.kind||t.skill||x.carry.includes(t)).map(t=>esc(t.title)).join(' · ')||x.name}</small></span>${x.run.length?duration(plannedMinutes(x)):'Optional'}${ic('chevron-right',16)}`,'linkrow')).join('')||'<p>Update your target date to see new sessions.</p>'}
  </div>`)
 }
 document.addEventListener('click',e=>{

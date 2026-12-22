@@ -10,9 +10,15 @@ Set the expected exam date in **Settings & backup**. The planner uses your recen
 
 The score is a practice estimate. It remains provisional until three graded coding mocks cover at least four topics within the latest five attempts. The plan keeps the final two days light and stops scheduling new work on the target date.
 
+### Weekly schedule
+
+Open **Weekly schedule** in the daily plan, Roadmap or Settings. Each weekday can use **Auto** for the usual workload, **Study** for a recurring limit in hours and minutes, or **Off** for a rest day. Preview the next seven days and select **Save schedule**. **All automatic** followed by **Save schedule** clears the recurring limits.
+
+The forecast uses local weekdays within the 45-day course. Due reviews get the first available slots. Postponing a review shifts subsequent practice dates, and only graded attempts advance the review sequence. Coding mocks need a full 90-minute slot. Short sessions can use a coding warm-up, and catch-up stays within its daily limits. Rest days add no new backlog. The weekly settings are included in backups and cloud sync.
+
 ### Set today’s study time
 
-Choose **Set study time** on Today or open **Settings & backup**. Pick a preset, enter a whole number of minutes (0–1,440), or choose **Day off**. Preview the split and select **Update plan**. **Use automatic plan** clears the override. It applies only to the current local date and syncs with your other progress.
+Choose **Set study time** on Today or open **Settings & backup**. Pick a preset, enter a whole number of minutes (0–1,440), or choose **Day off**. Preview the split and select **Update plan**. A one-day override takes priority even on a rest day. Choose **Use weekly schedule** or **Use automatic plan** to clear it. It expires at local midnight and syncs with your other progress.
 
 The total includes estimated minutes for completed work and any running mock. Due reviews take priority over new mocks. If 90 minutes won’t fit, the planner looks for a later mock slot. A mock already underway keeps its clock. Coding practice and catch-up use the remaining time. A short coding warm-up saves a draft without marking the full exercise complete. Extra minutes can stay free, and the final week keeps its lighter limits. A day off creates no new backlog. Earlier missed tasks and due reviews remain available.
 

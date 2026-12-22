@@ -400,3 +400,19 @@ dialog:has(.workbench){width:min(1220px,96vw);max-height:94dvh}
  .hero .session-actions .btn{padding-inline:10px;gap:6px}
  .time-choices{gap:5px}
 }
+
+/* Weekly study hours */
+#week-form{gap:13px}
+.week-grid,#week-preview{display:grid;gap:6px}
+.week-row{display:grid;grid-template-columns:1fr 1.6fr 1fr 1fr;gap:8px;align-items:center}
+.week-row input[type=number],.week-row select{width:100%;padding:7px 9px;font-size:16px}
+.week-row input:disabled{color:transparent;opacity:.5}
+.week-row:has(select option:nth-child(3):checked) label{color:var(--muted)}
+.week-row small{font-weight:600}
+.week-summary{display:flex;align-items:center;justify-content:space-between;gap:7px;flex-wrap:wrap}
+@media(max-width:520px){
+ .week-row{grid-template-columns:42px 1.55fr 1fr 1fr;gap:6px}
+ .week-row input[type=number],.week-row select{padding:7px 5px}
+ .week-row input::-webkit-inner-spin-button{appearance:none}
+ #week-form .chip{font-size:12px;padding:5px 8px}
+}

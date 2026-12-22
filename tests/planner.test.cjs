@@ -9,6 +9,7 @@ const app=vm.createContext({
  document:{addEventListener(){}},state:{},
  data:t=>records[t.id]||{},done:t=>!!records[t.id]?.done,
  iso:d=>d.toISOString().slice(0,10),dayNo:s=>(Date.parse(s)-start)/86400000,
+ date:i=>new Date(2026,11,23+i,12),
  pad:i=>String(i).padStart(2,'0')
 });
 for(const name of ['curriculum',...['mock-bank','mock','spacing','revision','topic-drills','adaptive-bank','adaptive','analysis','readiness','planner','backlog'].map(x=>'compiler/'+x)]){
@@ -243,4 +244,60 @@ test('a day off leaves earlier backlog intact and creates no new required tasks'
  assert.deepEqual(tomorrow.backlog.pending.map(t=>t.id),off.backlog.pending.map(t=>t.id));
  assert.ok(tomorrow[5].run.length);
  assert.ok(tomorrow.slice(5).some(d=>d.carry.length))
+});
+
+test('weekly hours repeat on local weekdays and respect an override only on the first date',()=>{
+ const weekly={0:0,1:45,2:60,3:0,4:30,5:45,6:180};
+ const schedule=plan(null,44,0,-1,{weekly,minutes:105});
+ assert.equal(schedule[0].available,105);
+ assert.ok(schedule[0].graded);
+ assert.equal(schedule[7].available,0);
+ assert.equal(weekly[3],0);
+ for(const d of schedule.slice(1)){
+  const minutes=weekly[app.date(d.index).getDay()];
+  assert.equal(d.available,minutes);
+  assert.ok(plannedMinutes(d)<=minutes);
+  if(minutes===0)assert.equal(d.run.length,0);
+  if(d.graded)assert.ok(minutes>=90);
+  if(d.left<=7)assert.ok(plannedMinutes(d)<=d.policy.budget)
+ }
+ assert.ok(schedule.slice(1).some(d=>d.graded));
+ const off=plan(null,44,3,-1,{weekly,minutes:0});
+ assert.equal(off[3].run.length,0);
+ assert.equal(off[10].available,180);
+ assert.ok(off[10].graded)
+});
+test('off days shift reviews to available slots and preserve the gaps after each projected pass',()=>{
+ const weekly={3:0,4:10,5:15,6:0,0:60,1:30,2:30};
+ const item={id:'q',q:{title:'Q'},schedule:{round:0,due:0,ready:true,dates:[0,2,6],visits:new Map()}};
+ const schedule=plan(null,23,0,-1,{weekly,items:[item]});
+ const rounds=schedule.filter(d=>d.run.some(t=>t.kind==='review'));
+ assert.deepEqual(Array.from(rounds,d=>d.index),[2,4,9]);
+ assert.equal(schedule[1].run[0].kind,'warmup');
+ assert.equal(schedule[0].moreReviews,1);
+ assert.equal(item.schedule.round,0);
+ assert.equal(item.schedule.due,0);
+ assert.deepEqual(item.schedule.dates,[0,2,6])
+});
+test('rest days create no backlog and missed tasks fit later study days only',()=>{
+ const weekly={0:0,1:90,2:60,3:0,4:120,5:0,6:120};
+ const seed=plan(55,35,0,-1,{weekly});
+ const log=app.recordForecast(seed,0,0);
+ const schedule=plan(55,35,7,6,{weekly,log});
+ assert.ok(schedule.backlog.pending.length);
+ for(const t of schedule.backlog.pending)assert.ok(weekly[app.date(t.day).getDay()]>0);
+ assert.ok(schedule.slice(7).some(d=>d.carry.length));
+ for(const d of schedule.slice(7)){
+  assert.ok(plannedMinutes(d)<=d.available);
+  if(d.available===0)assert.equal(d.carry.length,0)
+ }
+ const paused=plan(55,35,7,6,{weekly:Object.fromEntries(Array.from({length:7},(_,i)=>[i,0])),log});
+ assert.equal(paused.backlog.pending.length,paused.backlog.waiting.length);
+ assert.ok(paused.slice(7).every(d=>!d.run.length))
+});
+test('multiple days off keep weak-topic drills for the next available sessions',()=>{
+ const schedule=plan(35,30,0,-1,{weekly:{3:0,4:0,5:0,6:60,0:60}});
+ assert.ok(schedule[3].run.some(t=>t.skill==='strings'));
+ assert.ok(schedule[4].run.some(t=>t.skill==='strings'));
+ assert.equal(schedule[5].available,null)
 });
