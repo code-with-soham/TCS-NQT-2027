@@ -33,6 +33,10 @@ function mistakeTags(q,result){
   }
   tags.add(v)
  });
+ for(const [title,fix] of debugPatterns(result)){
+  tags.add(title);
+  practiceTips[title]=fix
+ }
  return [...tags]
 }
 // Keep references to the original results so notes, review flags and sync
@@ -156,7 +160,7 @@ function renderNotebook(entries,tag){
    const body=node.querySelector('div');
    body.innerHTML=`<small>${isArena?'Arena · '+x.q.level:questionOrigin(x.q)} · ${codingTopics[x.q.skill]} · Latest ${x.score}/50</small>
     <div class="actions">${isArena?button('arena-question:'+x.id,'Retry in Arena','btn primary')+arenaButton():button('retry-question:'+x.id,'Retry with hidden tests','btn primary')+button('retry-history:'+x.id,'Score history','chip')}</div>
-    ${isArena?arenaFeedback(x.q,r):mistakeReport(x.q,r)}
+    ${isArena?arenaFeedback(x.q,r,e.code):mistakeReport(x.q,r,e.code)}
     <details><summary>Question and submitted C++</summary><p>${esc(x.q.prompt)}</p><pre>${esc(e.code)}</pre></details>
     <label>Review notes<textarea placeholder="What will you check next time?">${esc(r.note)}</textarea></label>
     <label class="row"><input type="checkbox" ${r.reviewed?'checked':''}>Reviewed this attempt</label>`;

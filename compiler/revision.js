@@ -133,7 +133,7 @@ function retryEditor(id){
  ${spacingLine(x)}
  <div class="retry-trend"><span>First ${x.first}/50</span>${ic('arrow-right',14)}<b>Latest ${x.score}/50</b>${gain(x.delta)}</div>`;
  const notes=`<details><summary>Last result & mistakes</summary>
- <div class="flow">${mistakeReport(x.q,x.latest.result)}
+ <div class="flow">${mistakeReport(x.q,x.latest.result,x.latest.code)}
  ${x.latest.result.note?`<pre>${esc(x.latest.result.note)}</pre>`:''}</div></details>
  <details><summary>Revision notes</summary><textarea data-field="note" aria-label="Revision notes" placeholder="What did you change?">${esc(rec.draft.note)}</textarea></details>`;
  const controls=`<div class="flow"><div class="actions">
@@ -162,10 +162,10 @@ function retryHistory(id,after=false){
  <div class="actions">${button('retry-question:'+id,'Retry again',x.mastered?'btn':'btn primary')+
  (next?button('retry-question:'+next.id,'Next question '+ic('arrow-right',16),x.mastered?'btn primary':'btn'):'')+
  button('smart','Queue','btn')}</div>
- ${mistakeReport(x.q,x.latest.result)}
+ ${mistakeReport(x.q,x.latest.result,x.latest.code)}
  <h3>First ${x.first}/50 · Best ${x.best}/50 · ${x.retries} ${x.retries===1?'retry':'retries'}</h3>
  <div class="retry-events">${[...x.events].reverse().map(e=>`<details><summary>${e.kind} · ${questionScore(e.result)}/50 <small>${displayAttempt({start:e.submitted})}</small></summary>
- <div class="flow">${mistakeReport(x.q,e.result)}${e.result.note?`<pre>${esc(e.result.note)}</pre>`:''}
+ <div class="flow">${mistakeReport(x.q,e.result,e.code)}${e.result.note?`<pre>${esc(e.result.note)}</pre>`:''}
  <pre>${esc(e.code)}</pre></div></details>`).join('')}</div></div>`)
 }
 

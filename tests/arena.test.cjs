@@ -5,7 +5,7 @@ const fs=require('node:fs');
 const path=require('node:path');
 function context(){
  const app=vm.createContext({document:{addEventListener(){}},state:{arena:{}},data:()=>({}),done:()=>false});
- for(const file of ['curriculum',...['mock-bank','mock','topic-drills','adaptive-bank','adaptive','analysis','arena-bank','arena','notebook','planner','backlog'].map(n=>'compiler/'+n),'sync-merge']){
+ for(const file of ['curriculum',...['debug','mock-bank','mock','topic-drills','adaptive-bank','adaptive','analysis','arena-bank','arena','notebook','planner','backlog'].map(n=>'compiler/'+n),'sync-merge']){
   vm.runInContext(fs.readFileSync(path.join(__dirname,'../',file+'.js'),'utf8'),app,{filename:file})
  }
  app.run=s=>vm.runInContext(s,app);

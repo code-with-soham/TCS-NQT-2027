@@ -22,6 +22,14 @@ The report groups recurring errors by failed submission, highlights topics below
 
 The default mock interval is four days while rebuilding accuracy, three for timed practice and five for maintaining a confirmed 85+. Weekly hours, rest days, today’s override, due reviews, full simulations and the final exam taper can change these intervals. With no graded work in the reporting week, the regular daily planner applies.
 
+## C++ error analysis
+
+Run a sample or a custom case with an expected answer to see the first differing output character, including whitespace. For compilation failures, start with the first Clang error. **Go to line** selects the relevant source line when it is available. Expand **Compiler message** to read the original diagnostics. Runtime and wrong-answer hints can suggest expressions to inspect. A **Possible source** is a heuristic clue and may point to an unrelated line.
+
+After an Arena miss, choose **Try again → Debug last submission** to see the feedback beside your draft. **Run worked example** checks the second public example without changing your grade or custom input. Mock reviews, Smart Revision and the Mistake notebook include the same explanations. Repeated issues such as division by zero and missing semicolons can be filtered in the notebook.
+
+Analysis runs in the browser. Hidden-case results retain error categories, verdicts and compile diagnostics. The analysis does not record hidden inputs, expected answers, program output or stderr. Older attempts without detailed categories still show explanations based on the original verdicts.
+
 ## Coding mistake notebook
 
 Open **Mistake notebook** from Quick access, Progress, Smart revision or a graded result. The notebook reads existing fixed and adaptive mock results and revision history. It shows each graded question below 50/50, including unanswered questions. A later pass changes the question’s status to **Now passing** while keeping the earlier attempts. The notebook stays closed during a timed mock.

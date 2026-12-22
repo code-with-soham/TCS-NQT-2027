@@ -62,9 +62,10 @@ function setupEditor(){
    editor.dispatchEvent(new Event('input',{bubbles:true}))
   }
  };
- $('.lab').addEventListener('input',()=>{
+ $('.lab').addEventListener('input',e=>{
   numberLines();
   if(job)stopProgram();
+  if(e.target===editor)$$('.last-debug [data-act^="debug-line:"]').forEach(el=>el.remove());
   $('#status').className='';
   $('#status').textContent='Ready · Run again to check your changes';
   $('#results').replaceChildren();
@@ -104,21 +105,26 @@ function finishRun(message,kind='',dispose=false){
  $('[data-act="stop"]').hidden=true;
 }
 function stopProgram(){if(job)finishRun('Stopped.','',true)}
-function deadline(ms,message){
+function deadline(ms,message,kind){
  clearTimeout(job.limit);
- job.limit=setTimeout(()=>finishRun(message,'bad',true),ms)
+ job.limit=setTimeout(()=>{
+  if(kind)$('#results').insertAdjacentHTML('beforeend',debugHint(kind,job.source,{live:true}));
+  finishRun(message,'bad',true)
+ },ms)
 }
 function showResult(msg){
  const [input,expected]=job.cases[msg.index];
  const compared=expected!==null;
- const ok=!msg.error&&(!compared||normalizeOutput(msg.output)===normalizeOutput(expected));
+ const diff=compared&&!msg.error?compareOutput(expected,msg.output):null;
+ const ok=!msg.error&&!diff;
  if(ok)job.passed++;
- const title=msg.error?'Runtime error':!compared?'Output':ok?'Passed':'Wrong answer';
+ const title=msg.error?'Runtime error':!compared?'Output':ok?'Passed':diff.kind==='format'?'Output format':'Wrong answer';
+ const debug=ok?'':debugHint(msg.error?runtimeCause(msg.error):diff.kind,job.source,{diff,live:true,q:job.question});
  const text=msg.error?`<p class="bad">${esc(msg.error)}</p>`:'';
  const preview=(name,s)=>`<div><small>${name}</small><pre>${esc(s)||'(empty)'}</pre></div>`;
  $('#results').insertAdjacentHTML('beforeend',`<details ${!ok||job.custom?'open':''}>
- <summary class="${ok?'green':'bad'}">${job.custom?'Custom':msg.index===0?'Sample':'Case '+(msg.index+1)} · ${title}</summary>
- ${text}${preview('Input',input)}<div class="${compared?'split':''}">${compared?preview('Expected',expected):''}${preview('Your output',msg.output)}</div>
+ <summary class="${ok?'green':'bad'}">${job.example?'Worked example':job.custom?'Custom':msg.index===0?'Sample':'Case '+(msg.index+1)} · ${title}</summary>
+ ${debug}${text}${preview('Input',input)}<div class="${compared?'split':''}">${compared?preview('Expected',expected):''}${preview('Your output',msg.output)}</div>
  ${msg.stderr?preview('Standard error',msg.stderr):''}</details>`)
 }
 function receive({data:m,target}){
@@ -128,11 +134,11 @@ function receive({data:m,target}){
   case 'warning':$('#results').innerHTML=`<details><summary>Compiler warnings</summary><pre>${esc(m.message)}</pre></details>`;break;
   case 'diagnostics':
   case 'error':
-   $('#results').innerHTML=`<pre>${esc(m.message)}</pre>`;
+   $('#results').innerHTML=m.stage==='diagnostics'?debugCompile(m.message,job.source,true):`<pre>${esc(m.message)}</pre>`;
    finishRun(m.stage==='diagnostics'?'Compilation failed':'Compiler error','bad',m.stage==='error');break;
   case 'run':
    $('#status').textContent=`Running case ${m.index+1} of ${job.cases.length}…`;
-   deadline(3000,`Time limit exceeded on case ${m.index+1} (3 seconds).`);break;
+   deadline(3000,`Time limit exceeded on case ${m.index+1} (3 seconds).`,'timeout');break;
   case 'result':clearTimeout(job.limit);showResult(m);break;
   case 'done':{
    const total=job.cases.length,ok=job.passed===total;
@@ -141,7 +147,7 @@ function receive({data:m,target}){
   }
  }
 }
-async function runProgram(custom){
+async function runProgram(custom,example=false){
  if(job)return;
  const source=$('#cpp-source').value;
  if(!source.trim()){toast('Write your C++ solution first.');return}
@@ -150,7 +156,9 @@ async function runProgram(custom){
  const retry=editingRevision();
  const sample=mock?mockQuestion(mock,mock.index).sample:retry?revisionQuestion(retry).sample:arenaById.get(editingArena())?.sample;
  const cases=custom?[[$('[data-field="stdin"]').value,$('[data-field="expected"]').value||null]]:sample?[sample]:problemFor(active).cases;
- const current=job={cases,custom,passed:0};
+ const question=mock?null:retry?revisionQuestion(retry):arenaById.get(editingArena());
+ if(example&&!question?.worked)return;
+ const current=job={cases:example?[question.worked]:cases,custom,source,question,example,passed:0};
  clearTimeout(release);
  $('#results').replaceChildren();
  $('#status').className='';
@@ -166,12 +174,13 @@ async function runProgram(custom){
    engine.onmessage=receive;
    engine.onerror=e=>{if(e.target===engine)finishRun(e.message||'Compiler stopped unexpectedly. Try again.','bad',true)}
   }
-  engine.postMessage({source,inputs:cases.map(([s])=>s&& !s.endsWith('\n')?s+'\n':s)})
+  engine.postMessage({source,inputs:current.cases.map(([s])=>s&& !s.endsWith('\n')?s+'\n':s)})
  }catch(e){if(job===current)finishRun(e.message,'bad',true)}
 }
 document.addEventListener('click',e=>{
  const action=e.target.closest('[data-act]')?.dataset.act;
  if(action==='stop')stopProgram();
+ if(action==='run-example'&&editingArena())runProgram(false,true);
  if(action==='run-all'||action==='run-input')runProgram(action==='run-input')
 });
 document.addEventListener('keydown',e=>{

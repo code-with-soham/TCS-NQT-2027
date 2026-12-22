@@ -16,7 +16,7 @@ function validArena(records){
   (r.day==null||Number.isInteger(r.day)&&!!days[r.day])&&Array.isArray(r.history)&&
   r.history.every(a=>object(a)&&Number.isSafeInteger(a.submitted)&&a.submitted>0&&a.submitted<8640000000000000&&
    typeof a.code==='string'&&object(a.result)&&Array.isArray(a.result.verdicts)&&a.result.verdicts.length===5&&
-   a.result.verdicts.every(v=>verdicts.includes(v))&&typeof a.result.diagnostic==='string'&&
+   a.result.verdicts.every(v=>verdicts.includes(v))&&validDebug(a.result)&&typeof a.result.diagnostic==='string'&&
    typeof a.result.note==='string'&&typeof a.result.reviewed==='boolean'))
 }
 function arenaMistakes(){
@@ -140,18 +140,18 @@ function arenaResults(){
 function editingArena(){
  return $('dialog').open&&$('#arena-editor')?.dataset.id
 }
-function arenaFeedback(q,r){
+function arenaFeedback(q,r,code=''){
  const counts=new Map();
  for(const v of r.verdicts)if(v!=='Passed')counts.set(v,(counts.get(v)||0)+1);
  return `<div class="marks">${r.verdicts.map(v=>`<span title="${v}" class="${v==='Passed'?'pass':'miss'}"></span>`).join('')}</div>
- ${[...counts].map(([v,n])=>`<p><b class="accent">${v} · ${n}</b> ${practiceTips[v]}</p>`).join('')}
- ${r.diagnostic?`<pre>${esc(r.diagnostic)}</pre>`:''}`
+ ${counts.size?`<small>${[...counts].map(([v,n])=>v+' × '+n).join(' · ')}</small>`:''}
+ ${debugResult(q,r,code)}`
 }
 function arenaHistory(q){
  const history=arenaRecord(q)?.history||[];
  return history.length?`<details class="arena-history"><summary>Past submissions · ${history.length}</summary>
  ${[...history].reverse().map(a=>`<details><summary>${questionScore(a.result)}/50 · ${displayAttempt({start:a.submitted})}</summary>
- ${arenaFeedback(q,a.result)}<pre>${esc(a.code)}</pre>${a.result.note?`<pre>${esc(a.result.note)}</pre>`:''}</details>`).join('')}</details>`:''
+ ${arenaFeedback(q,a.result,a.code)}<pre>${esc(a.code)}</pre>${a.result.note?`<pre>${esc(a.result.note)}</pre>`:''}</details>`).join('')}</details>`:''
 }
 function openArena(id){
  const q=arenaById.get(id);
@@ -168,7 +168,12 @@ function openArena(id){
  <span class="badge">${q.level} · ${codingTopics[q.skill]}</span>${arenaButton()}</div>
  ${taskTimer(arenaTime(q))}
  ${rec.history.length?`<small>Latest score · ${arenaScore(q)}/50</small>`:''}`;
- const notes=`<details class="arena-hints"><summary>Hints · 3 steps</summary>
+ const previous=rec.history.at(-1);
+ const notes=`${previous&&questionScore(previous.result)<50?`<details class="last-debug"><summary>Debug last submission</summary>
+ ${debugResult(q,previous.result,previous.code,previous.code===rec.draft.code)}
+ <p>Check your current draft against the second public example. Your grade and custom input stay unchanged.</p>
+ ${button('run-example','Run worked example','chip')}</details>`:''}
+ <details class="arena-hints"><summary>Hints · 3 steps</summary>
  <p>${esc(q.hints[0])}</p><details><summary>Hint 2 · Approach</summary><p>${esc(q.hints[1])}</p>
  <details><summary>Hint 3 · Try another example</summary><small>Input</small><pre>${esc(q.worked[0])}</pre>
  <small>Expected output</small><pre>${esc(q.worked[1])}</pre></details></details></details>
@@ -217,7 +222,7 @@ async function gradeArena(){
    modal('Arena result',`<div class="flow" id="arena-result">
     <div class="between"><h3>${q.title}</h3><h2 class="${score===50?'green':'accent'}">${score}/50</h2></div>
     <p>${score===50?'Solved · All five hidden tests passed.':score/10+' of 5 passed. This attempt is in your mistake notebook.'}</p>
-    ${arenaFeedback(q,result)}
+    ${arenaFeedback(q,result,code)}
     <div class="actions">${button('arena-question:'+id,score===50?'View solution':'Try again','btn primary')+arenaButton()+notebookButton()}</div>
     ${next?button('arena-question:'+next.q.id,`<span class="flex">Next · ${next.q.title}<small>${next.reason} · ${next.q.level}</small></span>${ic('arrow-right',17)}`,'linkrow'):''}
     ${arenaHistory(q)}</div>`)

@@ -7,7 +7,7 @@ const app=vm.createContext({
  document:{addEventListener(){}},data:()=>({}),
  dayNo:s=>Date.parse(s)/86400000,iso:d=>d.toISOString().slice(0,10)
 });
-for(const name of ['mock-bank','mock','spacing','revision','topic-drills','adaptive-bank','adaptive','notebook']){
+for(const name of ['debug','mock-bank','mock','spacing','revision','topic-drills','adaptive-bank','adaptive','notebook']){
  const file=path.join(__dirname,'../compiler',name+'.js');
  vm.runInContext(fs.readFileSync(file,'utf8'),app,{filename:file})
 }

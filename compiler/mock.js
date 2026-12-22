@@ -8,7 +8,7 @@ function validCoding(c){
  const record=o=>o&&Object.getPrototypeOf(o)===Object.prototype;
  const draft=d=>record(d)&&['code','stdin','expected','note'].every(k=>typeof d[k]==='string');
  const result=r=>record(r)&&Array.isArray(r.verdicts)&&r.verdicts.length===5&&r.verdicts.every(v=>verdicts.includes(v))&&
-  typeof r.diagnostic==='string'&&typeof r.note==='string'&&typeof r.reviewed==='boolean';
+  validDebug(r)&&typeof r.diagnostic==='string'&&typeof r.note==='string'&&typeof r.reviewed==='boolean';
  const attempt=(a,finished)=>record(a)&&validSelection(a)&&[0,1].includes(a.index)&&
   Number.isSafeInteger(a.start)&&a.start>0&&a.start<8640000000000000-mockDuration&&Number.isSafeInteger(a.submitted)&&
   (a.submitted===0?!finished&&a.results?.length===0:a.submitted>=a.start&&a.submitted<=a.start+mockDuration)&&
@@ -156,10 +156,10 @@ function submitCoding(show=false){
 // The grader never forwards hidden stdin, expected answers or program output to the UI.
 function gradeBatch(worker,source,tests,offset,onCase){
  return new Promise((resolve,reject)=>{
-  const marks=[];let alarm;
+  const marks=[],causes=new Set();let alarm;
   function finish(extra={}){
    clearTimeout(alarm);worker.onmessage=worker.onerror=null;
-   resolve({marks,...extra})
+   resolve({marks,causes:[...causes],...extra})
   }
   function fail(){clearTimeout(alarm);reject(Error('The compiler did not respond. Close unused tabs and retry.'))}
   function timeout(fn,ms){clearTimeout(alarm);alarm=setTimeout(fn,ms)}
@@ -172,13 +172,13 @@ function gradeBatch(worker,source,tests,offset,onCase){
     case 'diagnostics':finish({diagnostic:m.message.slice(0,2000)});break;
     case 'run':
      onCase(index);
-     timeout(()=>{marks.push('Time limit');finish({restart:true})},3000);break;
+     timeout(()=>{marks.push('Time limit');causes.add('timeout');finish({restart:true})},3000);break;
     case 'result':{
      timeout(fail,10000);
-     const actual=normalizeOutput(m.output),expected=normalizeOutput(tests[index][1]);
-     const tokens=s=>s.trim().replace(/\s+/g,' ');
-     marks.push(m.error?(m.error.includes('64 KiB')?'Output limit':'Runtime error'):
-       actual===expected?'Passed':tokens(actual)===tokens(expected)?'Output format':'Wrong answer');
+     const kind=m.error?runtimeCause(m.error):compareOutput(tests[index][1],m.output)?.kind;
+     if(kind)causes.add(kind);
+     marks.push(m.error?(kind==='outputLimit'?'Output limit':'Runtime error'):
+       !kind?'Passed':kind==='format'?'Output format':'Wrong answer');
      break
     }
     case 'done':finish();break
@@ -202,6 +202,7 @@ async function gradeQuestion(session,d,tests,progress,isCurrent){
    r.diagnostic=batch.diagnostic;r.verdicts=tests.map(()=>'Compile error')
   }else{
    if(!batch.marks.length)throw Error('No results returned.');
+   if(batch.causes.length)r.causes=[...new Set([...(r.causes||[]),...batch.causes])];
    r.verdicts.push(...batch.marks)
   }
   if(batch.restart){session.worker.terminate();session.worker=null}
@@ -226,19 +227,12 @@ async function scoreAttempt(a){
  }finally{session.worker?.terminate()}
 }
 
-function mistakeReport(q,r){
+function mistakeReport(q,r,code=''){
  const points=questionScore(r);
  if(points===50)return '<p class="green">All five hidden cases passed.</p>';
- if(r.diagnostic)return `<b class="bad">Compilation failed</b><pre>${esc(r.diagnostic)}</pre>`;
+ if(r.diagnostic)return debugResult(q,r,code);
  if(r.verdicts[0]==='Unanswered')return '<p>Unanswered. Try the sample first and leave time for both questions.</p>';
- const advice={
-  'Time limit':'Execution exceeded three seconds. Check loop termination and complexity.',
-  'Runtime error':'Check indexing, division by zero and recursion depth.',
-  'Output limit':'Remove debugging output and check loop termination.',
-  'Output format':'Check spacing and line breaks.'
- };
- const tip=q.advice&&r.verdicts.includes('Wrong answer')?'<p>'+esc(q.advice)+'</p>':'';
- return tip+r.verdicts.map((v,j)=>v==='Passed'?'':`<div class="mistake"><b class="bad">Case ${j+1} · ${v}</b><p>${esc(advice[v]||q.tests[j][2]||'')}</p></div>`).join('')
+ return debugResult(q,r,code)+r.verdicts.map((v,j)=>v==='Passed'?'':`<div class="mistake"><b class="bad">Case ${j+1} · ${v}</b>${v==='Wrong answer'&&q.tests[j][2]?'<p>'+esc(q.tests[j][2])+'</p>':''}</div>`).join('')
 }
 function reviewAttempt(i){
  const a=state.coding.history[i];
@@ -255,7 +249,7 @@ function reviewAttempt(i){
    <div class="between"><h3>${j+1}. ${esc(q.title)}</h3><b>${score}/50</b></div>
    ${questionLevel(a,j)}
    <div class="marks" aria-label="${score/10} of 5 tests passed">${r.verdicts.map(v=>`<span title="${v}" class="${v==='Passed'?'pass':'miss'}"></span>`).join('')}</div>
-   ${mistakeReport(q,r)}
+   ${mistakeReport(q,r,d.code)}
    <details><summary>Question & submitted code</summary><div>${esc(q.prompt)}</div><pre>${esc(d.code)}</pre>
    ${d.note?`<small>Scratch notes</small><pre>${esc(d.note)}</pre>`:''}</details>
    <label>Review notes<textarea data-mistake="${i}:${j}" placeholder="What went wrong? How will you catch it next time?">${esc(r.note)}</textarea></label>
