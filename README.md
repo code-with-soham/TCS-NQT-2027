@@ -4,6 +4,14 @@
 
 A 45-day coding-first study plan with C++17 practice, 90-minute fixed and adaptive mocks, hidden-case scoring, weak-topic analysis, and spaced revision.
 
+## Coding mistake notebook
+
+Open **Mistake notebook** from Quick access, Progress, Smart revision or a graded result. The notebook reads existing fixed and adaptive mock results and revision history. It shows each graded question below 50/50, including unanswered questions. A later pass changes the question’s status to **Now passing** while keeping the earlier attempts. The notebook stays closed during a timed mock.
+
+An issue becomes recurring after two failed submissions. Each verdict or practice cue counts once per submission. Some fixed-paper case descriptions identify skills to check, such as 64-bit arithmetic or tie-breaking. These cues suggest what to test and cannot identify the exact bug. Filter by issue, topic, attempt type or status to narrow the recommendations.
+
+Expand an attempt to inspect feedback and submitted C++, save a review note, mark it reviewed or retry the original hidden tests. Notes and flags use the existing graded records and sync with your history. The two suggested drills prioritise unfinished exercises in the selected topic. Drills outside your existing plan stay optional. Only graded mocks and retries affect readiness.
+
 ## Daily plan for 85+
 
 Set the expected exam date in **Settings & backup**. The planner uses your recent coding readiness score, weakest topics and time before the target date. Start on **Today**. Select **Why this plan?** for the next seven sessions and **Roadmap** for all 45 days. Timed mocks and scheduled reviews count automatically when graded. Optional exercises stay available in Practice.

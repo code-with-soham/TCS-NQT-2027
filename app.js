@@ -30,6 +30,7 @@ function valid(s){
  return record(s)&&(availability===undefined||record(availability)&&Object.entries(availability).every(([k,m])=>dateOK(k)&&validMinutes(m)))&&validPlanLog(s.planLog)&&validCoding(s.coding)&&s.version===1&&['dark','light'].includes(s.theme)&&dateOK(s.exam)&&strings(s.notes)&&record(s.data)&&
  Object.entries(s.data).every(([k,v])=>record(v)&&(drillById.has(k)?Number.isInteger(v.assignedDay)&&!!days[v.assignedDay]:tasks.some(t=>t.id===k))&&Object.entries(v).every(([field,x])=>{
   if(field==='assignedDay')return drillById.has(k);
+  if(field==='optionalDrill')return drillById.has(k)&&typeof x==='boolean';
   if(field==='warmup')return Number.isInteger(x)&&x>0&&x<30;
   if(field==='completedDay')return Number.isInteger(x)&&!!days[x];
   if(['done','review','opened'].includes(field))return typeof x==='boolean';
@@ -127,6 +128,7 @@ function dashboard(){
  <section class="card pad quick"><h2>Quick access</h2>
  ${button('coding',ic('code-xml')+'Coding mock · 90 min'+ic('chevron-right',16),'')}
  ${button('smart',ic('rotate-ccw')+'Smart revision ('+items.filter(x=>x.schedule.ready).length+' due)'+ic('chevron-right',16),'')}
+ ${button('notebook',ic('notebook-pen')+'Mistake notebook'+ic('chevron-right',16),'')}
  ${button('topic-analysis',ic('chart-no-axes-column')+'Weak topics'+ic('chevron-right',16),'')}
  ${button('review',ic('bookmark')+'Flagged tasks ('+flagged().length+')'+ic('chevron-right',16),'')}
  ${button('mock',ic('clipboard-list')+'Mock tests'+ic('chevron-right',16),'')}
@@ -237,7 +239,7 @@ function progress(){
  <section class="card pad flow"><div class="between"><h2>Coding mocks</h2>${button('coding','Open mocks','chip')}</div>${codingHistory()}</section>
  <section class="card pad flow"><div class="between"><h2>Full mock results</h2>${button('mock','Log mock','chip')}</div>${historyRows()}</section>
  <section class="card pad flow"><h2>Session notes</h2>${notes.join('')||'<p>No notes yet.</p>'}</section></div>
- <div class="flow">${targetCard()}${revisionCard()}<section class="card pad flow"><h2>Flagged tasks</h2>
+ <div class="flow">${targetCard()}${notebookCard()}${revisionCard()}<section class="card pad flow"><h2>Flagged tasks</h2>
  <p>${flagged().length} tasks flagged. Redo each one without help before clearing it.</p>${button('review','Review tasks '+ic('arrow-right'))}</section>
  <section class="card pad flow"><h2>Study time</h2><p>Completed tasks account for ${duration(completed.reduce((n,t)=>n+t.min,0))||'0m'} of planned practice.</p></section>
  </div></div>`
@@ -268,7 +270,7 @@ function openTask(t,warmup=null){
  ${info}`;
  const notes=`<label>Notes & mistakes<textarea data-field="note" placeholder="Record an edge case, a mistake or a shortcut…">${esc(data(t).note)}</textarea></label>`;
  const actions=warmup?button('warmup:'+warmup.min,data(t).warmup?'Reopen warm-up':'Finish warm-up','btn primary'):`<div class="actions">${button('flag',flagLabel(t),data(t).review?'btn accent':'btn')+button('complete',done(t)?'Mark incomplete':idx<0||!d.run.slice(idx+1).some(x=>!stepDone(x))||view!=='today'?'Complete task':'Complete & next '+ic('arrow-right',16),'btn primary')}</div>`;
- modal(t.title,t.type===0?codingWorkspace(t,intro,notes,actions):intro+(t.type===5?mockInfo():aptitude(t))+notes+actions);
+ modal(t.title,t.type===0?codingWorkspace(t,intro,notes,actions+(t.skill?notebookButton():'')):intro+(t.type===5?mockInfo():aptitude(t))+notes+actions);
  if(t.type===0)setupEditor();
  render()
 }

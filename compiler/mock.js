@@ -248,6 +248,7 @@ function reviewAttempt(i){
  <div><small>${displayAttempt(a)}</small><h3>${expired?'Time expired':'Submitted'} · ${Math.floor(seconds/60)}m ${seconds%60}s</h3></div>
  <strong class="accent">${examScore(a)}<small> / 100</small></strong></div>
  ${readinessLink()}
+ ${notebookButton()}
  ${a.results.map((r,j)=>{
   const q=mockQuestion(a,j),d=a.drafts[j],score=questionScore(r);
   return `<section class="review-question flow">

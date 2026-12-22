@@ -65,7 +65,7 @@ function reviewForecast(items){
 function baseStudyPlan(ranking,first=today(),options={}){
  const {now=localDay(),target=dayNo(state.exam),coding=state.coding,items=revisionItems(coding),
   metric=assessCoding(coding,items)}=options;
- const schedule=days.map((d,index)=>({...d,index,tasks:[...d.tasks],extra:[],optional:[]}));
+ const schedule=days.map((d,index)=>({...d,index,tasks:[...d.tasks],extra:[],practice:[],optional:[]}));
  const free=new Set(topicDrills);
  const forecast=reviewForecast(items);
  const weekly=options.weekly||{};
@@ -74,7 +74,8 @@ function baseStudyPlan(ranking,first=today(),options={}){
  for(const t of topicDrills){
   const i=data(t).assignedDay??options.reserved?.get(t.id);
   if(Number.isInteger(i)&&schedule[i]){
-   schedule[i].extra.push({...t,day:i});free.delete(t)
+   const group=data(t).optionalDrill?schedule[i].practice:schedule[i].extra;
+   group.push({...t,day:i});free.delete(t)
   }
  }
  const history=coding?.history||[];
@@ -92,7 +93,7 @@ function baseStudyPlan(ranking,first=today(),options={}){
   d.left=left;d.policy=policy;d.metric=metric;
   d.archive=i<first;
   const attach=()=>{
-   d.tasks=[...course,...d.extra];
+   d.tasks=[...course,...d.extra,...d.practice];
    d.optional=d.tasks.filter(t=>!d.run.includes(t))
   };
   if(d.archive){
@@ -138,7 +139,7 @@ function baseStudyPlan(ranking,first=today(),options={}){
    // Treat the input as a total for the day. Already finished tasks, reviews
    // and any running paper reserve time before we choose new work.
    const carry=schedule.slice(0,i).flatMap(x=>x.tasks).filter(t=>done(t)&&data(t).completedDay===i);
-   const completed=[...course,...d.extra].filter(done);
+   const completed=[...course,...d.extra,...d.practice].filter(done);
    const spent=[...completed,...carry,...reviews.filter(r=>r.status==='done').map(reviewStep)];
    for(const x of retries)if(!x.schedule.visits.has(at))spent.push(retryStep(x,true));
    const warm=course.find(t=>data(t).warmup);

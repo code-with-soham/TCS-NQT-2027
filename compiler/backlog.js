@@ -91,7 +91,7 @@ function rescheduleMissed(schedule,first,ranking,log,original){
   if(!d.archive)continue;
   const ids=log[d.index]?.ids||original[d.index].run.filter(t=>!t.kind).map(t=>t.id);
   for(const t of d.tasks){
-   if(ids.includes(t.id)||(!log[d.index]&&t.skill&&data(t).opened))past.set(t.id,t)
+   if(ids.includes(t.id)||(!log[d.index]&&t.skill&&!data(t).optionalDrill&&data(t).opened))past.set(t.id,t)
   }
  }
  const waiting=new Map([...past].filter(([,t])=>!done(t)));

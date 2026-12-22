@@ -416,3 +416,30 @@ dialog:has(.workbench){width:min(1220px,96vw);max-height:94dvh}
  .week-row input::-webkit-inner-spin-button{appearance:none}
  #week-form .chip{font-size:12px;padding:5px 8px}
 }
+
+/* Coding mistake notebook */
+#notebook,.book-list,.book-list .flow{gap:12px}
+#notebook p{font-size:14px;line-height:1.5}
+.pattern-list:not(:empty){margin-top:10px;gap:6px}
+.pattern-list .chip{padding:6px 10px}
+.book-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.book-filters select{width:100%;font-size:14px;text-overflow:ellipsis}
+.book-practice{border-left:3px solid var(--accent)}
+.book-practice .linkrow{padding:12px 0}
+.book-practice .linkrow:last-child{padding-bottom:0}
+.book-list{display:grid;min-width:0}
+.book-list>details{min-width:0}
+.book-list>details>summary{list-style:none;display:grid;gap:5px}
+.book-list>details>summary::-webkit-details-marker{display:none}
+.book-list>details>summary .accent{white-space:nowrap}
+.book-list>details>summary small{font-weight:500}
+.book-list>details>summary:after{content:"Review attempt  +";font-size:13px;color:var(--accent)}
+.book-list>details[open]>summary:after{content:"Close review  −"}
+.book-list pre{max-height:270px;overflow:auto}
+.book-list textarea{width:100%;min-height:85px}
+@media(max-width:520px){
+ .book-filters select{padding:9px 5px;font-size:13px}
+ .book-list details{padding:12px}
+ .book-practice{padding:12px}
+ #notebook .retry-stats small{font-size:11px}
+}

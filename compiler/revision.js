@@ -101,6 +101,7 @@ function smartRevision(tab='open'){
  }
  modal('Smart revision',`<div id="retry-list" data-tab="${tab}" class="flow">
  ${revisionStats(list)}
+ ${notebookButton()}
  <p>${reviewRules}</p>
  <div class="actions">
  ${button('smart:open','Scheduled ('+list.filter(x=>!x.mastered).length+')','chip'+(!mastered?' active':''))+button('smart:mastered','Mastered','chip'+(mastered?' active':''))}
@@ -154,6 +155,7 @@ function retryHistory(id,after=false){
  <h3>${esc(x.q.title)}</h3></div><strong class="${x.mastered?'green':'accent'}">${x.score}<small> / 50</small></strong></div>
  <div class="marks">${marks}</div>
  ${after?readinessLink():''}
+ ${notebookButton()}
  ${scheduleDetails(x)}
  <div class="retry-trend"><b>${x.mastered?'Mastered':x.score/10+' of 5 passed'}</b>
  ${gain(change)} <span>vs ${after?'previous score':'first miss'}</span></div>
