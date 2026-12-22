@@ -45,7 +45,7 @@ function mistakeBook(items){
   for(const e of x.events){
    const tags=mistakeTags(x.q,e.result);
    if(!tags.length)continue;
-   const entry={x,e,tags,source:e.kind==='Mock'?'Mock':'Revision',score:questionScore(e.result)};
+   const entry={x,e,tags,source:e.kind==='Retry'?'Revision':e.kind,score:questionScore(e.result)};
    entries.push(entry);
    for(const tag of tags){
     if(!counts.has(tag))counts.set(tag,{tag,hits:0,questions:new Set(),last:0});
@@ -81,9 +81,9 @@ function notebookButton(){
  return button('notebook',ic('notebook-pen',16)+'Mistake notebook','chip')
 }
 function notebookCard(){
- const book=mistakeBook(revisionItems());
+ const book=mistakeBook([...revisionItems(),...arenaMistakes()]);
  return `<section class="card pad flow"><h2 class="label">${ic('notebook-pen',20)}Mistake notebook</h2>
- <p>${book.entries.length?book.entries.length+' failed submissions · '+book.open+' questions to retry · '+book.passed+' now passing':'Graded mistakes from mocks and revision appear here with practice questions.'}</p>
+ <p>${book.entries.length?book.entries.length+' failed submissions · '+book.open+' questions to retry · '+book.passed+' now passing':'Graded mistakes from the Arena, mocks and revision appear here with practice questions.'}</p>
  ${button('notebook','Open notebook '+ic('arrow-right',16))}</section>`
 }
 function showNotebook(){
@@ -91,9 +91,9 @@ function showNotebook(){
   modal('Coding mistake notebook',`<p>Finish the active mock to review submitted code and practice questions.</p>${button('coding','Resume mock','btn primary')}`);
   return
  }
- const book=mistakeBook(revisionItems());
+ const book=mistakeBook([...revisionItems(),...arenaMistakes()]);
  if(!book.entries.length){
-  modal('Coding mistake notebook',`<h3>No mistakes recorded</h3><p>Each mock or revision question scoring below 50/50 will appear here with its code, feedback and related practice.</p>${button('coding','Open coding mocks','btn primary')}`);
+  modal('Coding mistake notebook',`<h3>No mistakes recorded</h3><p>Each Arena, mock or revision question scoring below 50/50 will appear here with its code, feedback and related practice.</p>${arenaButton()+button('coding','Open coding mocks','btn primary')}`);
   return
  }
  const repeated=book.patterns.filter(p=>p.hits>1);
@@ -109,11 +109,11 @@ function showNotebook(){
  <div class="book-filters">
  <select aria-label="Error pattern" id="book-issue"><option value="">All patterns</option>${options(book.patterns.map(p=>p.tag),v=>v)}</select>
  <select aria-label="Coding topic" id="book-topic"><option value="">All topics</option>${options(skills,v=>codingTopics[v])}</select>
- <select aria-label="Attempt type" id="book-source"><option value="">All attempts</option><option>Mock</option><option>Revision</option></select>
+ <select aria-label="Attempt type" id="book-source"><option value="">All attempts</option><option>Mock</option><option>Revision</option><option>Arena</option></select>
  <select aria-label="Question status" id="book-status"><option value="">All statuses</option><option value="open">To retry</option><option value="pass">Now passing</option><option value="new">Unreviewed</option></select>
  </div>
  <div id="book-results" class="flow"></div>
- <small>To retry and Now passing count questions by latest score. Practice cues come from failed case feedback. Only graded attempts affect readiness and spaced reviews.</small>
+ <small>To retry and Now passing count questions by latest score. Practice cues come from failed case feedback. Only graded mocks and Smart Revision affect readiness and spaced reviews.</small>
  </div>`);
  const issue=$('#book-issue');
  const refresh=()=>{
@@ -136,9 +136,10 @@ function renderNotebook(entries,tag){
  if(!pick){el.innerHTML=`<p>No matching mistakes.</p>${button('notebook','Clear filters','chip')}`;return}
  const questions=new Set(entries.map(r=>r.x.id)).size;
  const mocks=entries.filter(r=>r.source==='Mock').length;
+ const arena=entries.filter(r=>r.source==='Arena').length;
  el.innerHTML=`<section class="note book-practice">
  <h3>${codingTopics[pick.skill]} · ${pick.issue}</h3><p>${practiceTips[pick.issue]}</p>
- ${tag?`<small>${mocks} mock misses · ${entries.length-mocks} revision misses</small>`:''}
+ ${tag?`<small>${mocks} mock misses · ${entries.length-mocks-arena} revision misses · ${arena} Arena misses</small>`:''}
  ${pick.drills.map(t=>button('book-drill:'+t.id,`<span class="flex">${esc(t.title)}<small>${done(t)?'Completed · Practise again':data(t).opened?'Resume drill':'Practice question'} · ${t.min} min</small></span>${ic('chevron-right',16)}`,'linkrow')).join('')}
  </section>
  <div class="between"><h3>${entries.length} ${entries.length===1?'attempt':'attempts'} · ${questions} ${questions===1?'question':'questions'}</h3>${button('notebook','Clear filters','chip')}</div>
@@ -151,11 +152,11 @@ function renderNotebook(entries,tag){
   node.ontoggle=()=>{
    if(!node.open||node.dataset.loaded)return;
    node.dataset.loaded='1';
-   const {x,e}=entries[i],r=e.result;
+   const {x,e}=entries[i],r=e.result,isArena=e.kind==='Arena';
    const body=node.querySelector('div');
-   body.innerHTML=`<small>${questionOrigin(x.q)} · ${codingTopics[x.q.skill]} · Latest ${x.score}/50</small>
-    <div class="actions">${button('retry-question:'+x.id,'Retry with hidden tests','btn primary')+button('retry-history:'+x.id,'Score history','chip')}</div>
-    ${mistakeReport(x.q,r)}
+   body.innerHTML=`<small>${isArena?'Arena · '+x.q.level:questionOrigin(x.q)} · ${codingTopics[x.q.skill]} · Latest ${x.score}/50</small>
+    <div class="actions">${isArena?button('arena-question:'+x.id,'Retry in Arena','btn primary')+arenaButton():button('retry-question:'+x.id,'Retry with hidden tests','btn primary')+button('retry-history:'+x.id,'Score history','chip')}</div>
+    ${isArena?arenaFeedback(x.q,r):mistakeReport(x.q,r)}
     <details><summary>Question and submitted C++</summary><p>${esc(x.q.prompt)}</p><pre>${esc(e.code)}</pre></details>
     <label>Review notes<textarea placeholder="What will you check next time?">${esc(r.note)}</textarea></label>
     <label class="row"><input type="checkbox" ${r.reviewed?'checked':''}>Reviewed this attempt</label>`;

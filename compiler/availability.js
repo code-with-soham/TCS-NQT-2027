@@ -48,7 +48,7 @@ function previewTime(){
  const groups=new Map();
  for(const t of d.run){
   const group=stepDone(t)?'Completed':d.carry.includes(t)?'Catch-up':t.kind==='mock'?'Coding mock':
-   t.kind==='review'||t.kind==='retry'?'Revision':t.kind==='warmup'?'Warm-up':t.type===0?'Coding':'Aptitude';
+   t.kind==='review'||t.kind==='retry'?'Revision':t.kind==='warmup'?'Warm-up':t.kind==='arena'?'Coding Arena':t.type===0?'Coding':'Aptitude';
   groups.set(group,(groups.get(group)||0)+t.min)
  }
  const sum=plannedMinutes(d);

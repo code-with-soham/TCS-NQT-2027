@@ -148,7 +148,7 @@ async function runProgram(custom){
  const mock=editingMock();
  if(mock&&mockExpired(mock)){submitCoding();return}
  const retry=editingRevision();
- const sample=mock?mockQuestion(mock,mock.index).sample:retry?revisionQuestion(retry).sample:null;
+ const sample=mock?mockQuestion(mock,mock.index).sample:retry?revisionQuestion(retry).sample:arenaById.get(editingArena())?.sample;
  const cases=custom?[[$('[data-field="stdin"]').value,$('[data-field="expected"]').value||null]]:sample?[sample]:problemFor(active).cases;
  const current=job={cases,custom,passed:0};
  clearTimeout(release);

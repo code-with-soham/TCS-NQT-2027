@@ -132,6 +132,7 @@ function buildStudyPlan(ranking,first=today(),options={}){
  const original=missing?baseStudyPlan([],0,{now:0,target:options.target??dayNo(state.exam),
   coding:{history:[]},items:[],metric:null}):null;
  schedule.backlog=rescheduleMissed(schedule,first,ranking,log,original);
+ if(options.arena!==false)planArena(schedule,first,ranking);
  for(const d of schedule.slice(first)){
   if(!d.available||d.left<=0||d.run.length||d.blocked)continue;
   const task=d.tasks.find(t=>t.type===0&&t.min===30)||d.tasks.find(t=>t.type===0);

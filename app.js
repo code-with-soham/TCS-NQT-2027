@@ -27,7 +27,7 @@ function valid(s){
  const {availability,weekly}=s;
  const validMinutes=m=>Number.isInteger(m)&&m>=0&&m<=1440;
  if(weekly!==undefined&&(!record(weekly)||!Object.entries(weekly).every(([k,m])=>/^[0-6]$/.test(k)&&validMinutes(m))))return false;
- return record(s)&&(availability===undefined||record(availability)&&Object.entries(availability).every(([k,m])=>dateOK(k)&&validMinutes(m)))&&validPlanLog(s.planLog)&&validCoding(s.coding)&&s.version===1&&['dark','light'].includes(s.theme)&&dateOK(s.exam)&&strings(s.notes)&&record(s.data)&&
+ return record(s)&&validArena(s.arena)&&(availability===undefined||record(availability)&&Object.entries(availability).every(([k,m])=>dateOK(k)&&validMinutes(m)))&&validPlanLog(s.planLog)&&validCoding(s.coding)&&s.version===1&&['dark','light'].includes(s.theme)&&dateOK(s.exam)&&strings(s.notes)&&record(s.data)&&
  Object.entries(s.data).every(([k,v])=>record(v)&&(drillById.has(k)?Number.isInteger(v.assignedDay)&&!!days[v.assignedDay]:tasks.some(t=>t.id===k))&&Object.entries(v).every(([field,x])=>{
   if(field==='assignedDay')return drillById.has(k);
   if(field==='optionalDrill')return drillById.has(k)&&typeof x==='boolean';
@@ -72,11 +72,12 @@ function render(){
   state.lastDay=day;state.lastDate=iso(new Date());save()
  }
  document.documentElement.classList.toggle('light',state.theme==='light');
- $('nav').innerHTML=Object.entries(tabs).map(([key,[n,name]])=>`<a href="#${key}" ${view===key?'class="active" aria-current="page"':''}>${ic(n,17)}${name}</a>`).join('');
+ $('nav').innerHTML=Object.entries(tabs).map(([key,[n,name]])=>`<a href="#${key}" ${(view===key||view==='arena'&&key==='practice')?'class="active" aria-current="page"':''}>${ic(n,17)}${name}</a>`).join('');
  $('.tools').innerHTML=(hosted?cloudSync.menu():'')+icon('theme',state.theme==='dark'?'sun':'moon','Switch theme')+icon('settings','settings','Settings & backup')+button('profile','SK','avatar','Study profile');
- $('main').innerHTML=({today:dashboard,plan:roadmap,practice,resources,progress})[view]();
+ $('main').innerHTML=({today:dashboard,plan:roadmap,practice,arena:arenaPage,resources,progress})[view]();
  if(state.coding?.current)$('main').insertAdjacentHTML('afterbegin',mockBanner());
  if(view==='practice'||view==='resources')results();
+ if(view==='arena')arenaResults();
  if(hosted)cloudSync.paint();
  tick()
 }
@@ -126,6 +127,7 @@ function dashboard(){
  <div class="digits" data-clock></div><div class="presets">${[25,45,90].map(m=>button('preset:'+m,m+' min','choice'+(m===state.timer.minutes?' active':''))).join('')}</div>
  <div class="row">${button('timer','','btn flex')+button('reset',ic('rotate-ccw',17),'btn','Reset timer')}</div></section>
  <section class="card pad quick"><h2>Quick access</h2>
+ ${button('arena',ic('code-xml')+'Coding Arena · '+arenaBank.length+' questions'+ic('chevron-right',16),'')}
  ${button('coding',ic('code-xml')+'Coding mock · 90 min'+ic('chevron-right',16),'')}
  ${button('smart',ic('rotate-ccw')+'Smart revision ('+items.filter(x=>x.schedule.ready).length+' due)'+ic('chevron-right',16),'')}
  ${button('report',ic('chart-no-axes-column')+'Weekly progress report'+ic('chevron-right',16),'')}
@@ -153,7 +155,7 @@ function toolbar(options,placeholder){
  <select id="filter" aria-label="Filter">${Object.entries(options).map(([k,v])=>`<option value="${k}" ${filter===k?'selected':''}>${v}</option>`).join('')}</select></div><div class="flow"><small id="matches"></small><section class="card" id="list"></section></div>`
 }
 function practice(){
- return heading('Practice',`<div class="actions">${button('coding',ic('code-xml')+'Coding mock','btn primary')+button('smart',ic('rotate-ccw')+'Smart revision')+button('mock',ic('clipboard-list')+'Mock tests')}</div>`)+`<p>Work through a scheduled problem, revisit a mistake or find another exercise in your sheets.</p>`+
+ return heading('Practice',`<div class="actions">${button('arena',ic('code-xml')+'Coding Arena','btn primary')+button('coding','Coding mock')+button('smart',ic('rotate-ccw')+'Smart revision')+button('mock',ic('clipboard-list')+'Mock tests')}</div>`)+`<p>Work through a scheduled problem, revisit a mistake or find another exercise in your sheets.</p>`+
  toolbar({'':'All session tasks',code:'Coding',focus:'Targeted coding',apt:'Aptitude & verbal',high:'High priority',pending:'Unfinished',review:'Revision queue',sheet:'Workbook links'},'Search practice tasks…')
 }
 // Files stay in this tab. Only names already in the study catalog are matched.
@@ -225,6 +227,7 @@ function progress(){
   if(days[index])studied.add(index)
  };
  state.coding?.history.forEach(recordDay);
+ for(const record of Object.values(state.arena||{}))record.history.forEach(recordDay);
  for(const r of Object.values(state.coding?.revisions||{}))r.history.forEach(recordDay);
  const dayCount=studied.size;
  const coreDays=days.filter(d=>d.tasks.every(done)).length;
@@ -367,6 +370,7 @@ document.addEventListener('click',e=>{
    <div class="actions">${button('go','Open session','btn primary')+button('today','Today')+button('plan','View roadmap')}</div>`);break;
   case 'go':{const n=dayNo($('#pick').value);if(n>=0&&n<45)navigate('today',n);else toast('Choose Dec 23 through Feb 5.');break}
   case 'day':navigate('today',+arg);break;
+  case 'practice':navigate('practice');break
   case 'plan':navigate('plan');break;
   case 'today':navigate('today');break;
   case 'prev':case 'next':day+=act==='prev'?-1:1;render();break;
@@ -407,7 +411,7 @@ document.addEventListener('click',e=>{
    else{if(!t.left)t.left=t.minutes*60;t.end=Date.now()+t.left*1000}
    save();tick();break
   }
-  case 'download':download('nqt-'+(editingMock()?'mock-q'+(editingMock().index+1):editingRevision()?'revision-'+editingRevision():active.id)+'.cpp',$('#cpp-source').value,'text/plain');break;
+  case 'download':download('nqt-'+(editingMock()?'mock-q'+(editingMock().index+1):editingRevision()?'revision-'+editingRevision():editingArena()||active.id)+'.cpp',$('#cpp-source').value,'text/plain');break;
   case 'export':download('nqt-backup-'+iso(new Date())+'.json',JSON.stringify(state,null,2),'application/json');break;
   case 'import':$('#restore').click();break;
   case 'remove':if(confirm('Delete this mock result?')){state.mocks.splice(+arg,1);save();render();if($('dialog').open)mocks()}break
@@ -419,6 +423,7 @@ document.addEventListener('input',e=>{
   const mock=editingMock();
   if(mock)saveMockDraft(mock,el.dataset.field,el.value);
   else if(editingRevision())saveRevisionDraft(editingRevision(),el.dataset.field,el.value);
+  else if(editingArena()){state.arena[editingArena()].draft[el.dataset.field]=el.value;mockSave()}
   else set(active,el.dataset.field,el.value)
  }
  if(el.dataset.note!==undefined){state.notes[el.dataset.note]=el.value;if(!save())toast('Save failed. Export a backup.')}
@@ -449,7 +454,7 @@ $('#restore').onchange=async e=>{
  }catch{toast('Restore failed. Check the backup and browser space.')}
 };
 calendarAtRender=localDay();
-if(Object.hasOwn(tabs,location.hash.slice(1)))view=location.hash.slice(1);
+if(location.hash==='#arena'||Object.hasOwn(tabs,location.hash.slice(1)))view=location.hash.slice(1);
 render();if(!save())toast('Storage unavailable. Use Export backup to keep your work.');
 setInterval(tick,500);
 cloudSync.init().finally(resumeCoding);

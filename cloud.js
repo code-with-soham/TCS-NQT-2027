@@ -118,7 +118,7 @@ const cloudSync=(()=>{
  }
  function editing(){
   return ($('dialog').open&&!$('#cloud-panel')&&!$('#cloud-login'))||
-   !!grading||Object.values(state.coding?.revisions||{}).some(r=>r.pending)
+   !!arenaJob||!!grading||Object.values(state.coding?.revisions||{}).some(r=>r.pending)
  }
  function remember(remote,version,box){
   if(version&&box)localStorage.setItem(cacheKey,JSON.stringify({tag:version,box}));

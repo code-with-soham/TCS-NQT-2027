@@ -12,7 +12,7 @@ const app=vm.createContext({
  date:i=>new Date(2026,11,23+i,12),
  pad:i=>String(i).padStart(2,'0')
 });
-for(const name of ['curriculum',...['mock-bank','mock','spacing','revision','topic-drills','adaptive-bank','adaptive','analysis','readiness','planner','backlog'].map(x=>'compiler/'+x)]){
+for(const name of ['curriculum',...['mock-bank','mock','spacing','revision','topic-drills','adaptive-bank','adaptive','analysis','readiness','arena-bank','arena','planner','backlog'].map(x=>'compiler/'+x)]){
  const file=path.join(__dirname,'../',name+'.js');
  vm.runInContext(fs.readFileSync(file,'utf8'),app,{filename:file})
 }

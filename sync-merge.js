@@ -2,9 +2,9 @@
 // Local appearance, navigation and focus timer remain device specific.
 // Exam clocks live in coding.current and always travel with the drafts.
 function studySnapshot(s){
- const {version,exam,data,notes,mocks,weekly={},availability={},planLog={}}=s;
+ const {version,exam,data,notes,mocks,arena={},weekly={},availability={},planLog={}}=s;
  const {current=null,history=[],revisions={}}=s.coding||{};
- return JSON.parse(JSON.stringify({version,exam,data,notes,mocks,weekly,availability,planLog,coding:{current,history,revisions}}))
+ return JSON.parse(JSON.stringify({version,exam,data,notes,mocks,arena,weekly,availability,planLog,coding:{current,history,revisions}}))
 }
 function validSnapshot(snapshot){
  return snapshot&&valid({...defaults(),...snapshot})&&snapshot.coding&&
@@ -62,7 +62,17 @@ function mergeStudy(base,device,cloud,prefer=''){
  }else current=choose(b.current,l.current,r.current,'Active coding mock');
  // A submitted mock must not restart on another device.
  if(current&&attempts.some(a=>a.start===current.start))current=null;
+ const arena=Object.fromEntries([...keys(base.arena,device.arena,cloud.arena)].map(id=>{
+  const [prior,local,remote]=[base,device,cloud].map(s=>s.arena?.[id]);
+  if(!local||!remote)return [id,choose(prior,local,remote,'Arena practice')];
+  const attempts=history(prior?.history||[],local.history,remote.history,x=>x.submitted,'Arena submissions');
+  const day=Math.max(local.day??-1,remote.day??-1);
+  return [id,{draft:merge(prior?.draft,local.draft,remote.draft,'Arena drafts'),
+   day:day<0?undefined:day,
+   history:attempts.sort((a,b)=>a.submitted-b.submitted)}]
+ }));
  const merged=JSON.parse(JSON.stringify({
+  arena,
   weekly:merge(base.weekly||{},device.weekly||{},cloud.weekly||{},'Weekly schedule'),
   availability:merge(base.availability||{},device.availability||{},cloud.availability||{},'Daily study time'),
   planLog:mergeForecasts(base.planLog,device.planLog,cloud.planLog),

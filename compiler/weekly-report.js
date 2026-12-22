@@ -131,7 +131,7 @@ function nextReportPlan(r){
  <p>${esc(note.join(' '))}</p>
  <b>${drills.length} ${drills.length===1?'drill':'drills'} · ${reviews} ${reviews===1?'review':'reviews'} · ${mocks} ${mocks===1?'mock':'mocks'}</b>
  ${daysAhead.map(d=>{
-   const parts=d.run.filter(t=>t.kind==='mock'||t.skill&&t.day===d.index).map(t=>t.title);
+   const parts=d.run.filter(t=>t.kind==='mock'||t.kind==='arena'||t.skill&&t.day===d.index).map(t=>t.title);
    const count=d.run.filter(t=>t.kind==='review').length;
    if(count)parts.push(count+' review'+(count===1?'':'s'));
    if(d.carry.length)parts.push(d.carry.length+' catch-up');

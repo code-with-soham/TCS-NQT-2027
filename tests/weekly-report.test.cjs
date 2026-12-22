@@ -10,7 +10,7 @@ const app=vm.createContext({
  iso:d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-'),
  dayNo:s=>(Date.parse(s)-start)/86400000,pad:i=>String(i).padStart(2,'0')
 });
-for(const file of ['curriculum',...['mock-bank','mock','spacing','revision','topic-drills','adaptive-bank','adaptive','analysis','notebook','readiness','weekly-report','planner','backlog'].map(n=>'compiler/'+n)]){
+for(const file of ['curriculum',...['mock-bank','mock','spacing','revision','topic-drills','adaptive-bank','adaptive','analysis','notebook','readiness','weekly-report','arena-bank','arena','planner','backlog'].map(n=>'compiler/'+n)]){
  vm.runInContext(fs.readFileSync(path.join(__dirname,'../',file+'.js'),'utf8'),app,{filename:file})
 }
 const planned=vm.runInContext('plannedMinutes',app);

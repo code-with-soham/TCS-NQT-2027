@@ -462,3 +462,29 @@ dialog:has(.workbench){width:min(1220px,96vw);max-height:94dvh}
  .report-nav{gap:4px;font-size:14px}
  #weekly-report .chip{padding:6px 9px;font-size:12px}
 }
+
+/* Coding Practice Arena */
+.arena-picks,.arena-filters{display:grid;gap:12px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.arena-pick{display:grid;align-content:start;justify-content:stretch;text-align:left;background:var(--soft);border:1px solid var(--line);padding:16px;border-radius:12px;gap:6px}
+.arena-pick:hover{border-color:var(--accent)}
+.arena-pick b{font-size:17px}
+.arena-pick span{font-size:13px}
+.arena-pick .accent{display:flex;align-items:center;gap:6px;font-weight:650}
+.arena-filters{grid-template-columns:1.4fr 1.2fr 1fr 1fr}
+.arena-answer pre,.arena-history pre{max-height:420px;overflow:auto;tab-size:4}
+.arena-answer pre{white-space:pre;font:13px/1.55 Consolas,monospace}
+.arena-hints details,.arena-history details{margin-top:9px}
+.arena-page .linkrow .small{font-size:13px}
+@media(max-width:740px){
+ .arena-filters{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .arena-filters>*{font-size:13px;padding:9px 7px}
+ .arena-picks{grid-template-columns:1fr;gap:8px}
+ .arena-pick{padding:12px;grid-template-columns:1fr auto;align-items:center}
+ .arena-pick b{grid-area:1 / 1;font-size:15px}
+ .arena-pick small{grid-area:1 / 2;font-size:11px}
+ .arena-pick span{font-size:12px}
+ .arena-pick span:last-child{justify-content:flex-end}
+ .arena-page .linkrow{padding:12px}
+ .arena-page .linkrow small{font-size:11px}
+ .arena-history details,.arena-hints details{padding:9px}
+}

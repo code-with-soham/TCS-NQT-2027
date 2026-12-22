@@ -304,7 +304,7 @@ function planRows(d){
  const steps=d.run.map(t=>{
   if(!t.kind)return taskRow(t,false,d.carry.includes(t));
   const future=d.index>today()&&!t.complete;
-  const icon=t.complete?'circle-check':t.kind==='mock'?'timer':t.kind==='warmup'?'code-xml':'rotate-ccw';
+  const icon=t.complete?'circle-check':t.kind==='mock'?'timer':t.kind==='warmup'||t.kind==='arena'?'code-xml':'rotate-ccw';
   return button('planned:'+d.run.indexOf(t),`<span class="tile t0">${ic(icon,19)}</span>
    <span class="flex">${esc(t.title)}<small>${esc(t.detail)}${future?' · Preview':''}</small></span>
    <span class="duration row">${t.min} min</span>${ic('chevron-right',16)}`,'linkrow plan-action'+(t.complete?' done':''))
@@ -315,6 +315,7 @@ function planRows(d){
 }
 function openPlanStep(d,step){
  if(!step.kind){openTask(step);return}
+ if(step.kind==='arena'){openArena(step.id);return}
  if(step.kind==='warmup'&&d.index<=today()){openTask(step.task,step);return}
  if(!step.complete&&d.index>today()){
   modal('Planned for '+fmt(date(d.index)),`<h3>${esc(step.title)}</h3>
