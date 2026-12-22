@@ -507,3 +507,33 @@ dialog:has(.workbench){width:min(1220px,96vw);max-height:94dvh}
  .cpp-debug{padding:11px}
  .debug-place .chip{font-size:12px;padding:5px 8px}
 }
+
+/* Full exam */
+.exam-list{display:grid;gap:13px}
+.exam-list span{color:var(--muted);font-variant-numeric:tabular-nums}
+.exam-list .row>:last-child{min-width:50px;text-align:right}
+.exam-steps{display:flex;gap:5px;margin-top:10px}
+.exam-steps i{flex:1;height:4px;border-radius:6px;background:var(--line)}
+.exam-steps .done{background:var(--green)}
+.exam-steps .now{background:var(--accent)}
+.exam-prompt{font-size:17px;line-height:1.55;font-weight:580;outline:none}
+.exam-options{display:grid;gap:9px}
+.exam-options .btn{justify-content:flex-start;text-align:left;min-height:48px;gap:12px;font-weight:500}
+.exam-options b{color:var(--muted)}
+.exam-options .btn[aria-pressed=true]{border-color:var(--accent);background:var(--tint)}
+.exam-options .btn[aria-pressed=true] b{color:var(--accent)}
+.exam-grid{display:grid;grid-template-columns:repeat(10,1fr);gap:7px;margin-top:10px}
+.exam-grid .chip{position:relative;min-height:36px;padding:4px 0;border-radius:8px;font-variant-numeric:tabular-nums}
+.exam-grid .answered{background:var(--soft);color:var(--green);border-color:var(--green)}
+.exam-grid .flagged:before{content:"";position:absolute;width:7px;height:7px;top:3px;right:3px;background:var(--purple);border-radius:50%}
+.exam-grid [aria-current=step]{outline:2px solid var(--accent);outline-offset:1px}
+#objective .chip[aria-pressed=true]{color:var(--purple);border-color:var(--purple)}
+.exam-band .track{margin:7px 0}
+.exam-band .between b:last-child,#objective .between small{white-space:nowrap}
+#exam-review details .flow{gap:9px;margin-top:12px}
+@media(max-width:540px){
+ .exam-grid{grid-template-columns:repeat(5,1fr)}
+ .exam-list,.exam-band{font-size:13px}
+ #objective .between{gap:6px}
+ #objective .btn{padding-inline:10px}
+}

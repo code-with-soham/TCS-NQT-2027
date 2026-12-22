@@ -9,7 +9,7 @@ function validCoding(c){
  const draft=d=>record(d)&&['code','stdin','expected','note'].every(k=>typeof d[k]==='string');
  const result=r=>record(r)&&Array.isArray(r.verdicts)&&r.verdicts.length===5&&r.verdicts.every(v=>verdicts.includes(v))&&
   validDebug(r)&&typeof r.diagnostic==='string'&&typeof r.note==='string'&&typeof r.reviewed==='boolean';
- const attempt=(a,finished)=>record(a)&&validSelection(a)&&[0,1].includes(a.index)&&
+ const attempt=(a,finished)=>record(a)&&validSelection(a)&&(a.fullExam===undefined||validFullExam(a))&&[0,1].includes(a.index)&&
   Number.isSafeInteger(a.start)&&a.start>0&&a.start<8640000000000000-mockDuration&&Number.isSafeInteger(a.submitted)&&
   (a.submitted===0?!finished&&a.results?.length===0:a.submitted>=a.start&&a.submitted<=a.start+mockDuration)&&
   Array.isArray(a.drafts)&&a.drafts.length===2&&a.drafts.every(draft)&&Array.isArray(a.results)&&a.results.length<=2&&
@@ -25,15 +25,17 @@ function editingMock(){
 }
 function mockExpired(a){return Date.now()>=a.start+mockDuration}
 function examTime(a){
+ if(a.fullExam&&inObjective(a))return objectiveClock(a);
  const left=Math.max(0,Math.min(5400,Math.ceil((a.start+mockDuration-Date.now())/1000)));
  return pad(Math.floor(left/60))+':'+pad(left%60)
 }
 function mockBanner(){
  const a=state.coding.current;
- return `<div class="mock-banner between"><b class="row">${ic('timer')}${a.mode==='adaptive'?'Adaptive mock':'Coding mock'} <span data-exam-clock>${a.submitted?'Submitted':examTime(a)}</span></b>${button('coding',a.submitted?'View grading':'Resume mock','chip')}</div>`
+ return `<div class="mock-banner between"><b class="row">${ic('timer')}${a.fullExam?'Exam · '+(a.fullExam.section+1)+'/5':a.mode==='adaptive'?'Adaptive mock':'Coding mock'} <span data-exam-clock>${a.submitted?'Submitted':examTime(a)}</span></b>${button('coding',a.submitted?'View grading':'Resume mock','chip')}</div>`
 }
 function mockTick(){
  const a=state.coding?.current;if(!a||a.submitted)return;
+ if(a.fullExam&&inObjective(a)){objectiveTick(a);return}
  if(mockExpired(a)){submitCoding();return}
  $$('[data-exam-clock]').forEach(el=>{
   el.textContent=examTime(a);
@@ -48,7 +50,7 @@ function resumeCoding(){
 function questionScore(r){return r.verdicts.filter(v=>v==='Passed').length*10}
 function examScore(a){return a.results.reduce((n,r)=>n+questionScore(r),0)}
 function displayAttempt(a){
- return new Date(a.start).toLocaleString('en-GB',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})
+ return new Date(a.fullExam?.started??a.start).toLocaleString('en-GB',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})
 }
 function codingHistory(){
  const list=state.coding?.history||[];
@@ -61,6 +63,7 @@ function codingHistory(){
 function openCoding(adaptive=false){
  const c=state.coding??={current:null,history:[]};
  if(c.current){
+  if(c.current.fullExam&&inObjective(c.current))return objectiveTick(c.current,true);
   if(c.current.submitted||mockExpired(c.current)){submitCoding(true);return}
   showQuestion(c.current.index);return
  }
@@ -92,12 +95,14 @@ function openCoding(adaptive=false){
   startCoding(selection)
  }
 }
-function startCoding(selection){
+function startCoding(selection,full=false){
  if(state.coding.current)return openCoding();
  state.coding.current={...selection,index:0,start:Date.now(),submitted:0,
   drafts:Array.from({length:2},()=>({code:cppTemplate,stdin:'',expected:'',note:''})),results:[]};
+ const a=state.coding.current;
+ if(full)a.fullExam=newExam(a.start);
  if(!mockSave()){state.coding.current=null;return}
- render();showQuestion(0)
+ render();if(full)showObjective(a);else showQuestion(0)
 }
 function saveMockDraft(a,key,value){
  if(a.submitted||mockExpired(a)){submitCoding();return}
@@ -105,6 +110,7 @@ function saveMockDraft(a,key,value){
 }
 function showQuestion(i){
  const a=state.coding.current;
+ if(a.fullExam&&inObjective(a))return objectiveTick(a,true);
  if(a.submitted||mockExpired(a)){submitCoding(true);return}
  a.index=i;mockSave();
  const q=mockQuestion(a,i);
@@ -115,7 +121,7 @@ function showQuestion(i){
  <div class="actions">${button('exam-question:'+(1-i),i?'Previous question':'Next question')+button('submit-exam','Submit both','btn primary')}</div>
  <small>Both drafts save automatically. Closing this window keeps the clock running.</small>`;
  const draft=a.drafts[i];
- modal(a.mode==='adaptive'?'Adaptive mock':'Coding mock · '+pad(a.paper+1),codingWorkspace({},nav+questionLevel(a,i),notes,actions,{title:q.title,prompt:q.prompt,cases:[q.sample],draft}));
+ modal(a.fullExam?'5 of 5 · Coding':a.mode==='adaptive'?'Adaptive mock':'Coding mock · '+pad(a.paper+1),codingWorkspace({},nav+questionLevel(a,i),notes,actions,{title:q.title,prompt:q.prompt,cases:[q.sample],draft}));
  $('#dlgTitle').insertAdjacentHTML('afterend',`<b class="exam-clock row">${ic('timer',17)}<span data-exam-clock>${examTime(a)}</span></b>`);
  setupEditor()
 }
@@ -138,6 +144,7 @@ function gradeStep(text,step){
 }
 function submitCoding(show=false){
  const a=state.coding?.current;if(!a)return;
+ if(a.fullExam&&inObjective(a))return objectiveTick(a,show);
  const visible=show||!!editingMock()||!$('dialog').open;
  if(!a.submitted){
   a.submitted=Math.max(a.start,Math.min(Date.now(),a.start+mockDuration));
@@ -220,8 +227,10 @@ async function scoreAttempt(a){
   }
   if(state.coding?.current!==a)return;
   state.coding.history.unshift(a);state.coding.current=null;
+  if(a.fullExam)recordExamDay(a);
   const saved=mockSave();render();
   if($('#grading')&&$('dialog').open)reviewAttempt(0);
+  else if(a.fullExam)toast(`Exam complete · ${fullStats(a).percent}% · See Progress`);
   else toast(`Mock complete · ${examScore(a)}/100 · See Progress`);
   if(!saved)toast('Storage unavailable. Export your results from Settings.')
  }finally{session.worker?.terminate()}
@@ -234,13 +243,15 @@ function mistakeReport(q,r,code=''){
  if(r.verdicts[0]==='Unanswered')return '<p>Unanswered. Try the sample first and leave time for both questions.</p>';
  return debugResult(q,r,code)+r.verdicts.map((v,j)=>v==='Passed'?'':`<div class="mistake"><b class="bad">Case ${j+1} · ${v}</b>${v==='Wrong answer'&&q.tests[j][2]?'<p>'+esc(q.tests[j][2])+'</p>':''}</div>`).join('')
 }
-function reviewAttempt(i){
+function reviewAttempt(i,codeOnly=false){
  const a=state.coding.history[i];
+ if(a.fullExam&&!codeOnly)return fullReport(a,i);
  const seconds=Math.floor((a.submitted-a.start)/1000);
  const expired=a.submitted===a.start+mockDuration;
  modal(attemptLabel(a)+' · Review',`<div class="exam-summary between">
  <div><small>${displayAttempt(a)}</small><h3>${expired?'Time expired':'Submitted'} · ${Math.floor(seconds/60)}m ${seconds%60}s</h3></div>
  <strong class="accent">${examScore(a)}<small> / 100</small></strong></div>
+ ${a.fullExam?button('attempt-review:'+i,'Back to exam report','chip'):''}
  ${readinessLink()}
  ${notebookButton()}
  ${a.results.map((r,j)=>{

@@ -128,6 +128,7 @@ function dashboard(){
  <div class="row">${button('timer','','btn flex')+button('reset',ic('rotate-ccw',17),'btn','Reset timer')}</div></section>
  <section class="card pad quick"><h2>Quick access</h2>
  ${button('arena',ic('code-xml')+'Coding Arena · '+arenaBank.length+' questions'+ic('chevron-right',16),'')}
+ ${button('simulator',ic('timer')+'Full exam · 190 min'+ic('chevron-right',16),'')}
  ${button('coding',ic('code-xml')+'Coding mock · 90 min'+ic('chevron-right',16),'')}
  ${button('smart',ic('rotate-ccw')+'Smart revision ('+items.filter(x=>x.schedule.ready).length+' due)'+ic('chevron-right',16),'')}
  ${button('report',ic('chart-no-axes-column')+'Weekly progress report'+ic('chevron-right',16),'')}
@@ -155,7 +156,7 @@ function toolbar(options,placeholder){
  <select id="filter" aria-label="Filter">${Object.entries(options).map(([k,v])=>`<option value="${k}" ${filter===k?'selected':''}>${v}</option>`).join('')}</select></div><div class="flow"><small id="matches"></small><section class="card" id="list"></section></div>`
 }
 function practice(){
- return heading('Practice',`<div class="actions">${button('arena',ic('code-xml')+'Coding Arena','btn primary')+button('coding','Coding mock')+button('smart',ic('rotate-ccw')+'Smart revision')+button('mock',ic('clipboard-list')+'Mock tests')}</div>`)+`<p>Work through a scheduled problem, revisit a mistake or find another exercise in your sheets.</p>`+
+ return heading('Practice',`<div class="actions">${button('arena',ic('code-xml')+'Coding Arena','btn primary')+button('simulator','Full exam · 190 min')+button('coding','Coding mock')+button('smart',ic('rotate-ccw')+'Smart revision')+button('mock',ic('clipboard-list')+'Mock tests')}</div>`)+`<p>Work through a scheduled problem, revisit a mistake or find another exercise in your sheets.</p>`+
  toolbar({'':'All session tasks',code:'Coding',focus:'Targeted coding',apt:'Aptitude & verbal',high:'High priority',pending:'Unfinished',review:'Revision queue',sheet:'Workbook links'},'Search practice tasks…')
 }
 // Files stay in this tab. Only names already in the study catalog are matched.
@@ -230,6 +231,7 @@ function progress(){
  for(const record of Object.values(state.arena||{}))record.history.forEach(recordDay);
  for(const r of Object.values(state.coding?.revisions||{}))r.history.forEach(recordDay);
  const dayCount=studied.size;
+ const examAnswers=(state.coding?.history||[]).reduce((sum,a)=>sum+Object.keys(a.fullExam?.answers||{}).length,0);
  const coreDays=days.filter(d=>d.tasks.every(done)).length;
  const stat=(label,value)=>`<div class="card pad"><small>${label}</small><strong>${value}</strong></div>`;
  const breakdown=categories.map((cat,i)=>{
@@ -238,10 +240,11 @@ function progress(){
  }).join('');
  const notes=days.flatMap((d,i)=>state.notes[i]?[`<details><summary>Day ${i+1} · ${d.name}</summary><pre>${esc(state.notes[i])}</pre>${button('day:'+i,'Open day','chip')}</details>`]:[]);
  return heading('Progress',button('settings',ic('database-backup')+'Backup'))+`<div class="stats">
- ${stat('Days studied',dayCount+' / 45')+stat('Coding tasks complete',completed.filter(t=>t.type===0).length+' / '+studyTasks.filter(t=>t.type===0).length)+stat('Aptitude questions logged',tasks.reduce((n,t)=>n+(+data(t).attempts||0),0))}</div>
+ ${stat('Days studied',dayCount+' / 45')+stat('Coding tasks complete',completed.filter(t=>t.type===0).length+' / '+studyTasks.filter(t=>t.type===0).length)+stat('Aptitude questions logged',examAnswers+tasks.reduce((n,t)=>n+(+data(t).attempts||0),0))}</div>
  <div class="grid"><div class="flow">${reportCard()}${readinessCard()}${topicCard()}<section class="card pad flow"><h2>Completion by section</h2><small>${coreDays} of 45 complete course checklists, including optional work</small>${breakdown}</section>
  <section class="card pad flow"><div class="between"><h2>Coding mocks</h2>${button('coding','Open mocks','chip')}</div>${codingHistory()}</section>
- <section class="card pad flow"><div class="between"><h2>Full mock results</h2>${button('mock','Log mock','chip')}</div>${historyRows()}</section>
+ <section class="card pad flow"><div class="between"><h2>Full exam reports</h2>${button('simulator','Open simulator','chip')}</div>${fullHistory()}</section>
+ <section class="card pad flow"><div class="between"><h2>Manual mock results</h2>${button('mock','Log mock','chip')}</div>${historyRows()}</section>
  <section class="card pad flow"><h2>Session notes</h2>${notes.join('')||'<p>No notes yet.</p>'}</section></div>
  <div class="flow">${targetCard()}${notebookCard()}${revisionCard()}<section class="card pad flow"><h2>Flagged tasks</h2>
  <p>${flagged().length} tasks flagged. Redo each one without help before clearing it.</p>${button('review','Review tasks '+ic('arrow-right'))}</section>
@@ -287,13 +290,13 @@ function historyRows(){
  return state.mocks.map((m,i)=>`<div class="note"><div class="between"><strong>${esc(m.date)} · ${m.solved}/2 coding · ${m.score}% aptitude</strong>${icon('remove:'+i,'trash-2','Delete mock record')}</div><p>${esc(m.note)}</p></div>`).join('')||'<p>No scores recorded yet.</p>'
 }
 function mockInfo(){
- return `<p>Use a mock paper or the linked course. Time numerical, verbal, reasoning and advanced quant/reasoning for 25 minutes each. Then spend 90 minutes on two coding problems.</p>
+ return `${button('simulator',ic('timer')+'Full exam simulator · 190 min','btn primary')}<p>Or use a mock paper or the linked course. Time numerical, verbal, reasoning and advanced quant/reasoning for 25 minutes each. Then spend 90 minutes on two coding problems.</p>
  <p>The 190-minute structure follows the earlier TCS hiring pattern. Two coding problems are a practice target. The 2027 format may change.</p>
  <div class="actions">${external(course,'KN Academy mock tests')+external(official,'Test pattern')}</div>
  <p>Course access may require sign-in or purchase. Enter results manually.</p>${button('mock','Log a result')}`
 }
 function mocks(){
- modal('Mock tests',`${button('coding',ic('code-xml')+'Coding mock · 2 questions in 90 min','btn primary')}<h3>Full mock</h3>${taskTimer(190)}<div class="actions">${external(course,'KN Academy mocks')}</div>
+ modal('Mock tests',`${button('simulator',ic('timer')+'Full exam simulator · 190 min','btn primary')}${fullHistory()}${button('coding',ic('code-xml')+'Coding mock · 2 questions in 90 min','btn primary')}<h3>External mock & manual log</h3>${taskTimer(190)}<div class="actions">${external(course,'KN Academy mocks')}</div>
  <p>For a full rehearsal, allow 75 minutes for foundation, 25 for advanced aptitude and 90 for coding. Try two problems in the coding block.</p>
  <div class="actions">${days.map((d,i)=>d.mock?button('day:'+i,'Day '+(i+1),'chip'):'').join('')}</div>
  <form id="score" class="flow">
@@ -457,7 +460,10 @@ calendarAtRender=localDay();
 if(location.hash==='#arena'||Object.hasOwn(tabs,location.hash.slice(1)))view=location.hash.slice(1);
 render();if(!save())toast('Storage unavailable. Use Export backup to keep your work.');
 setInterval(tick,500);
-cloudSync.init().finally(resumeCoding);
+cloudSync.init().finally(()=>{
+ resumeCoding();
+ if(location.hash==='#simulator'&&!state.coding?.current&&!$('dialog').open)simulator()
+});
 setInterval(mockTick,500);
 setInterval(refreshCalendar,30000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshCalendar()});

@@ -4,6 +4,24 @@
 
 A 45-day coding-first study plan with C++17 practice, 90-minute fixed and adaptive mocks, hidden-case scoring, weak-topic analysis, and spaced revision.
 
+## Full exam simulator
+
+[Open the simulator](https://code-with-soham.github.io/TCS-NQT-2027/#simulator) or choose **Full exam** in Practice. The countdown begins only when you start. The [TCS hiring pattern for the 2024–2026 batches](https://www.tcs.com/careers/india/tcs-all-india-nqt-hiring) supplies the timings. The 2027 format may change.
+
+| Practice section | Questions | Minutes | Points |
+| --- | ---: | ---: | ---: |
+| Numerical ability | 20 | 25 | 20 |
+| Verbal ability | 25 | 25 | 25 |
+| Reasoning ability | 20 | 25 | 20 |
+| Advanced quant and reasoning | 15 | 25 | 15 |
+| C++ coding | 2 | 90 | 100 |
+
+The same 80 original MCQs appear on each attempt. Pick a coding paper from the fixed mock bank. Each correct MCQ earns one point and each passed hidden coding test earns ten. Wrong and blank answers earn zero. These practice weights give coding 100 of the 180 available points.
+
+Flag questions and change answers within the current section. Submission locks that section and starts the next immediately. Closing or refreshing the page leaves deadlines unchanged. If time expires while the page is closed, grading resumes when you return. Use one device at a time and wait for **Synced** before switching devices.
+
+Open **Progress → Full exam reports** for section results, timing, topic suggestions and explanations. The coding result also feeds coding readiness, the Mistake notebook and Smart Revision. Answering at least one question in each MCQ section counts toward the scheduled aptitude mock on the submission date. Backups include attempts and flags.
+
 ## Coding Practice Arena
 
 Open [Coding Arena](https://code-with-soham.github.io/TCS-NQT-2027/#arena) from Practice or Quick access. There are 160 original practice problems across eight topics. Search or filter by topic, difficulty and status. Each problem has a visible sample, two hints, a third worked example, a complete C++17 reference solution and time and space costs. Revealing the solution leaves your draft intact.

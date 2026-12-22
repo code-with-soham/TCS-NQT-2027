@@ -56,7 +56,7 @@ function adaptivePreview(a){
  <p>${baseline?'New topics start on Easy. ':''}Your last five mock and revision results per topic set the level. Recent scores count more. ${tested<topicRanking.length?'Use fixed papers to assess more topics.':''}</p>
  <small>Easy below 40% · Medium 40–79% · Hard 80% and up</small></div>`
 }
-function attemptLabel(a){return a.mode==='adaptive'?'Adaptive mock':'Paper '+pad(a.paper+1)}
+function attemptLabel(a){return a.fullExam?'Exam coding · '+pad(a.paper+1):a.mode==='adaptive'?'Adaptive mock':'Paper '+pad(a.paper+1)}
 function questionLevel(a,i){
  if(a.mode!=='adaptive')return '';
  const q=mockQuestion(a,i),rate=a.rates[i];

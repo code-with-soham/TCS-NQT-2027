@@ -24,6 +24,9 @@ function mergeStudy(base,device,cloud,prefer=''){
  function merge(b,l,r,label){
   if(equal(l,r)||equal(b,r))return l;
   if(equal(b,l))return r;
+  if(l?.fullExam&&r?.fullExam&&l.submitted&&r.submitted&&!equal(l.fullExam,r.fullExam)){
+   return choose(b,l,r,'Full exam results')
+  }
   if(record(l)&&record(r)){
    return Object.fromEntries([...keys(b,l,r)].map(k=>[k,merge(b?.[k],l[k],r[k],label)]))
   }
@@ -43,7 +46,8 @@ function mergeStudy(base,device,cloud,prefer=''){
   return Object.values(merge(index(b),index(l),index(r),label)).filter(Boolean)
  }
  const [b,l,r]=[base.coding,device.coding,cloud.coding];
- const attempts=history(b.history,l.history,r.history,a=>a.start,'Mock attempts').sort((a,b)=>b.start-a.start);
+ const attemptId=a=>a.fullExam?'full-'+a.fullExam.started:a.start;
+ const attempts=history(b.history,l.history,r.history,attemptId,'Mock attempts').sort((a,b)=>b.start-a.start);
  const revisions=Object.fromEntries([...keys(b.revisions,l.revisions,r.revisions)].map(id=>{
   const [old,left,right]=[b,l,r].map(x=>x.revisions[id]);
   if(!left||!right)return [id,choose(old,left,right,'Revision history')];
@@ -54,14 +58,28 @@ function mergeStudy(base,device,cloud,prefer=''){
    pending:pending&&retries.some(x=>x.submitted===pending.submitted)?null:pending}]
  }));
  let current;
- if(l.current&&r.current&&b.current&&l.current.start===r.current.start&&l.current.start===b.current.start&&
+ const sameAttempt=l.current&&r.current&&b.current&&attemptId(l.current)===attemptId(r.current)&&attemptId(l.current)===attemptId(b.current);
+ if(sameAttempt&&l.current.fullExam){
+  const [old,left,right]=[b,l,r].map(x=>x.current.fullExam);
+  // Preserve a locked section as a unit. Never mix a later deadline with
+  // earlier answers. Within an open section, merge separate question edits.
+  if(l.current.submitted||r.current.submitted||left.section!==right.section||!equal(left.elapsed,right.elapsed)){
+   current=choose(b.current,l.current,r.current,'Full exam section')
+  }else{
+   const at=left.at===old.at?right.at:left.at;
+   const answers=merge(old.answers,left.answers,right.answers,'Exam answers');
+   const flags=merge(old.flags,left.flags,right.flags,'Exam flags');
+   const drafts=l.current.drafts.map((d,i)=>merge(b.current.drafts[i],d,r.current.drafts[i],'Mock draft '+(i+1)));
+   current={...l.current,fullExam:{...left,at,answers,flags},drafts,index:l.current.index===b.current.index?r.current.index:l.current.index}
+  }
+ }else if(sameAttempt&&
     !l.current.submitted&&!r.current.submitted){
   // Both devices may have edited different answers in the same timed mock.
   const drafts=l.current.drafts.map((d,i)=>merge(b.current.drafts[i],d,r.current.drafts[i],'Mock draft '+(i+1)));
   current={...l.current,drafts,index:l.current.index===b.current.index?r.current.index:l.current.index}
  }else current=choose(b.current,l.current,r.current,'Active coding mock');
  // A submitted mock must not restart on another device.
- if(current&&attempts.some(a=>a.start===current.start))current=null;
+ if(current&&attempts.some(a=>attemptId(a)===attemptId(current)))current=null;
  const arena=Object.fromEntries([...keys(base.arena,device.arena,cloud.arena)].map(id=>{
   const [prior,local,remote]=[base,device,cloud].map(s=>s.arena?.[id]);
   if(!local||!remote)return [id,choose(prior,local,remote,'Arena practice')];
