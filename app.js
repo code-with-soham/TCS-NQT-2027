@@ -65,7 +65,7 @@ const done=t=>!!data(t).done;
 const current=()=>studyPlan[day];
 const get=id=>studyTasks.find(t=>t.id===id);
 const flagged=()=>studyTasks.filter(t=>data(t).review);
-const tabs={today:['layout-dashboard','Today'],plan:['calendar-days','Roadmap'],practice:['code-xml','Practice'],resources:['folder-open','Resources'],progress:['chart-no-axes-column','Progress']};
+const tabs={today:['layout-dashboard','Today'],coach:['chat','Chat'],plan:['calendar-days','Roadmap'],practice:['code-xml','Practice'],resources:['folder-open','Resources'],progress:['chart-no-axes-column','Progress']};
 function render(){
  updateStudyPlan();
  if(view==='today'&&(state.lastDay!==day||state.lastDate!==iso(new Date()))){
@@ -74,10 +74,11 @@ function render(){
  document.documentElement.classList.toggle('light',state.theme==='light');
  $('nav').innerHTML=Object.entries(tabs).map(([key,[n,name]])=>`<a href="#${key}" ${(view===key||view==='arena'&&key==='practice')?'class="active" aria-current="page"':''}>${ic(n,17)}${name}</a>`).join('');
  $('.tools').innerHTML=(hosted?cloudSync.menu():'')+icon('theme',state.theme==='dark'?'sun':'moon','Switch theme')+icon('settings','settings','Settings & backup')+button('profile','SK','avatar','Study profile');
- $('main').innerHTML=({today:dashboard,plan:roadmap,practice,arena:arenaPage,resources,progress})[view]();
+ $('main').innerHTML=({today:dashboard,coach:coachPage,plan:roadmap,practice,arena:arenaPage,resources,progress})[view]();
  if(state.coding?.current)$('main').insertAdjacentHTML('afterbegin',mockBanner());
  if(view==='practice'||view==='resources')results();
  if(view==='arena')arenaResults();
+ if(view==='coach')mountCoach();
  if(hosted)cloudSync.paint();
  tick()
 }
@@ -110,7 +111,8 @@ function dashboard(){
  ${code?'<span>'+ic('code-xml',18)+code+' coding '+(code===1?'question':'questions')+'</span>':''}
  ${apt?'<span>'+ic('book-open',16)+(d.run.some(t=>t.type===5)?'Aptitude mock':apt+' aptitude '+(apt===1?'drill':'drills'))+'</span>':''}</div>
  <div class="actions session-actions">${button('start',label+ic(all?'circle-check':'arrow-right',18),'btn primary')}
- ${day===today()&&d.left>0?availabilityButton(d,true):''}</div>
+ ${day===today()&&d.left>0?availabilityButton(d,true):''}
+ ${button('coach',ic('chat',17)+'Study chat','btn')}</div>
  </section>
  <div class="grid"><div class="flow">
  ${d.archive?dailyReviewBlock(day,items,dailyReviews(day,items)):''}

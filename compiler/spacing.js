@@ -124,6 +124,6 @@ function refreshCalendar(){
  const prior=calendarAtRender;
  calendarAtRender=now;
  if(day===Math.max(0,Math.min(44,prior)))day=today();
- if(['today','plan','progress','practice'].includes(view))render();
+ if(['today','coach','plan','progress','practice'].includes(view))render();
  if($('dialog').open&&$('#retry-list'))smartRevision($('#retry-list').dataset.tab)
 }

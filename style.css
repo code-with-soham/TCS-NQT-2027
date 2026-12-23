@@ -616,3 +616,45 @@ dialog:has(.workbench.expanded){width:100vw;height:100dvh;border-radius:0}
 .paper-trend i{width:72%;max-width:36px;background:var(--primary);border-radius:4px 4px 0 0}
 .paper-trend button:hover{background:var(--card)}
 .paper-trend small{font-size:10px}
+
+/* Study chat */
+.coach-shell{width:min(840px,100%);margin:22px auto 0;height:calc(100dvh - 125px);min-height:450px;display:grid;grid-template-rows:auto minmax(0,1fr) auto;grid-template-columns:minmax(0,1fr);overflow:hidden}
+.mock-banner+.coach-shell{height:calc(100dvh - 201px)}
+.coach-head{padding:16px 20px;border-bottom:1px solid var(--line)}
+.coach-head h1{font-size:21px;letter-spacing:-.5px}
+.coach-logo,.coach-mark{display:grid;place-items:center;background:var(--tint);color:var(--accent);border-radius:12px;flex:none;width:42px;height:42px}
+.coach-mark{width:30px;height:30px;border-radius:50%}
+#coach-log{position:relative;overflow:auto;padding:20px;background:var(--bg);scroll-padding:16px}
+.coach-turn{display:flex;gap:10px;align-items:flex-start}
+.coach-turn+.coach-turn{margin-top:16px}
+.coach-turn.from-user{justify-content:flex-end}
+.coach-bubble{border-radius:4px 16px 16px 16px;background:var(--card);border:1px solid var(--line);padding:13px 16px;max-width:86%;font-size:14px;line-height:1.6;overflow-wrap:anywhere}
+.coach-bubble>div:first-child{white-space:pre-wrap}
+.from-user .coach-bubble{border-radius:16px 4px 16px 16px;background:var(--tint);border-color:transparent}
+.coach-bubble .actions{margin-top:12px;gap:6px}
+.coach-primary{color:var(--accent);border-color:var(--accent)}
+.coach-compose{padding:12px 18px 10px;border-top:1px solid var(--line)}
+.coach-prompts{display:flex;overflow:auto;gap:7px;padding-bottom:10px}
+.coach-prompts .chip{white-space:nowrap}
+#results [data-act="coach-run"]{margin-top:10px}
+#coach-form{display:flex;gap:8px}
+#coach-input{flex:1;font-size:16px}
+.coach-compose>small{display:block;text-align:center;font-size:11px;margin-top:7px}
+@media(max-width:1200px) and (min-width:851px){
+ nav{gap:12px}nav a{font-size:13px}.top{gap:12px}
+}
+@media(max-width:960px) and (min-width:851px){nav a svg{display:none}}
+@media(max-width:850px){
+ .coach-shell{margin-top:12px;height:calc(100dvh - 144px)}
+ .coach-head{padding:10px 12px}
+ .coach-head h1{font-size:18px}
+ .coach-head small{display:block;font-size:12px}
+ .coach-logo{display:none}
+ .coach-bubble{max-width:95%;padding:10px 12px}
+ #coach-log{padding:13px 10px}
+ .coach-mark{display:none}
+ .coach-compose{padding:10px}
+ #coach-input{font-size:16px;padding:9px}
+ .coach-compose .btn{padding:8px 12px}
+}
+@media(max-width:380px){nav a{font-size:10px}}

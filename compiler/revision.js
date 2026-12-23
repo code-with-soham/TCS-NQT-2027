@@ -163,6 +163,7 @@ function retryHistory(id,after=false){
  (next?button('retry-question:'+next.id,'Next question '+ic('arrow-right',16),x.mastered?'btn primary':'btn'):'')+
  button('smart','Queue','btn')}</div>
  ${mistakeReport(x.q,x.latest.result,x.latest.code)}
+ ${coachResultButton(id,x.latest.submitted)}
  <h3>First ${x.first}/50 · Best ${x.best}/50 · ${x.retries} ${x.retries===1?'retry':'retries'}</h3>
  <div class="retry-events">${[...x.events].reverse().map(e=>`<details><summary>${e.kind} · ${questionScore(e.result)}/50 <small>${displayAttempt({start:e.submitted})}</small></summary>
  <div class="flow">${mistakeReport(x.q,e.result,e.code)}${e.result.note?`<pre>${esc(e.result.note)}</pre>`:''}

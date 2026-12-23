@@ -163,10 +163,10 @@ function submitCoding(show=false){
 // The grader never forwards hidden stdin, expected answers or program output to the UI.
 function gradeBatch(worker,source,tests,offset,onCase){
  return new Promise((resolve,reject)=>{
-  const marks=[],causes=new Set();let alarm;
+  const marks=[],causes=new Set(),caseCauses=[];let alarm;
   function finish(extra={}){
    clearTimeout(alarm);worker.onmessage=worker.onerror=null;
-   resolve({marks,causes:[...causes],...extra})
+   resolve({marks,causes:[...causes],caseCauses,...extra})
   }
   function fail(){clearTimeout(alarm);reject(Error('The compiler did not respond. Close unused tabs and retry.'))}
   function timeout(fn,ms){clearTimeout(alarm);alarm=setTimeout(fn,ms)}
@@ -179,10 +179,11 @@ function gradeBatch(worker,source,tests,offset,onCase){
     case 'diagnostics':finish({diagnostic:m.message.slice(0,2000)});break;
     case 'run':
      onCase(index);
-     timeout(()=>{marks.push('Time limit');causes.add('timeout');finish({restart:true})},3000);break;
+     timeout(()=>{marks.push('Time limit');caseCauses.push('timeout');causes.add('timeout');finish({restart:true})},3000);break;
     case 'result':{
      timeout(fail,10000);
      const kind=m.error?runtimeCause(m.error):compareOutput(tests[index][1],m.output)?.kind;
+     caseCauses.push(kind||null);
      if(kind)causes.add(kind);
      marks.push(m.error?(kind==='outputLimit'?'Output limit':'Runtime error'):
        !kind?'Passed':kind==='format'?'Output format':'Wrong answer');
@@ -206,9 +207,10 @@ async function gradeQuestion(session,d,tests,progress,isCurrent){
   const batch=await gradeBatch(session.worker,d.code,tests,r.verdicts.length,
    index=>progress(`Checking hidden case ${index+1} of ${tests.length}`,index));
   if(batch.diagnostic){
-   r.diagnostic=batch.diagnostic;r.verdicts=tests.map(()=>'Compile error')
+   r.diagnostic=batch.diagnostic;delete r.caseCauses;r.verdicts=tests.map(()=>'Compile error')
   }else{
    if(!batch.marks.length)throw Error('No results returned.');
+   (r.caseCauses??=[]).push(...batch.caseCauses);
    if(batch.causes.length)r.causes=[...new Set([...(r.causes||[]),...batch.causes])];
    r.verdicts.push(...batch.marks)
   }
@@ -261,6 +263,7 @@ function reviewAttempt(i,codeOnly=false){
    ${questionLevel(a,j)}
    <div class="marks" aria-label="${score/10} of 5 tests passed">${r.verdicts.map(v=>`<span title="${v}" class="${v==='Passed'?'pass':'miss'}"></span>`).join('')}</div>
    ${mistakeReport(q,r,d.code)}
+   ${coachResultButton(q.id,a.submitted)}
    <details><summary>Question & submitted code</summary><div>${esc(q.prompt)}</div><pre>${esc(d.code)}</pre>
    ${d.note?`<small>Scratch notes</small><pre>${esc(d.note)}</pre>`:''}</details>
    <label>Review notes<textarea data-mistake="${i}:${j}" placeholder="What went wrong? How will you catch it next time?">${esc(r.note)}</textarea></label>

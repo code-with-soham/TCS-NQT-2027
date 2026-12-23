@@ -4,6 +4,18 @@
 
 A 45-day coding-first study plan with C++17 practice, 90-minute fixed and adaptive mocks, hidden-case scoring, weak-topic analysis, and spaced revision.
 
+## Study chat
+
+Open [Study chat](https://code-with-soham.github.io/TCS-NQT-2027/#coach) from Today or the Chat tab. This is a rule-based helper running in the browser. It reads today’s current checklist, even if you were viewing another date. Morning, afternoon and evening are suggested groups in plan order. Chat does not change the schedule.
+
+- Ask “What do I do today?”, “Afternoon”, “Coding”, “Step two” or “Next step”.
+- Use “Step 3 done” for a manual task, or “Done” for the step you just opened. **Undo check** reverses the latest manual check. Mocks, Arena problems and revision require real submissions under their usual scoring rules.
+- Ask “What did I complete?”, “My progress”, “My weak topics” or “My errors today”.
+- Select **Discuss in chat** on a graded result, or ask “Why did only 4/5 pass?” Follow up with “Why case 5?”, “How do I fix it?” or “Show example”. The coach uses saved verdicts, problem hints and code checks. New results store a category per case. Older results may have only a combined category. The exact logic error may need a separate example to reproduce. Hidden inputs and outputs stay out of chat.
+- A failed practice run also offers **Discuss this run**. The latest run summary is available until reload. Score discussions pause during a timed exam.
+
+The last 50 messages for the day are stored on this browser only. Clear the chat at any time without changing your study record. Checklist changes and graded results still use the existing browser save, backups and optional cloud sync. No chatbot account or API key is needed.
+
 ## Full exam simulator
 
 [Open the simulator](https://code-with-soham.github.io/TCS-NQT-2027/#simulator) or choose **Full exam** in Practice. The countdown begins only when you start. The [TCS hiring pattern for the 2024–2026 batches](https://www.tcs.com/careers/india/tcs-all-india-nqt-hiring) supplies the timings. The 2027 format may change.

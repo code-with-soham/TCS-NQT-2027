@@ -235,6 +235,7 @@ function compilerWorker(){
 function normalizeOutput(s){return s.replaceAll('\r\n','\n').trimEnd()}
 function finishRun(message,kind='',dispose=false){
  if(!job)return;
+ if(kind==='bad')coachCaptureRun(job,message);
  clearTimeout(job.limit);job=null;
  if(dispose)disposeEngine();
  else release=setTimeout(disposeEngine,120000);
@@ -249,6 +250,7 @@ function stopProgram(){if(job)finishRun('Stopped.','',true)}
 function deadline(ms,message,kind){
  clearTimeout(job.limit);
  job.limit=setTimeout(()=>{
+  if(kind)job.feedback.push({kind,label:'Run'});
   if(kind)$('#results').insertAdjacentHTML('beforeend',debugHint(kind,job.source,{live:true}));
   finishRun(message,'bad',true)
  },ms)
@@ -260,6 +262,11 @@ function showResult(msg){
  const ok=!msg.error&&!diff;
  if(ok)job.passed++;
  const title=msg.error?'Runtime error':!compared?'Output':ok?'Passed':diff.kind==='format'?'Output format':'Wrong answer';
+ if(!ok){
+  const kind=msg.error?runtimeCause(msg.error):diff.kind;
+  job.feedback.push({kind,label:job.custom?'Custom':job.example?'Worked example':'Case '+(msg.index+1),
+   location:diff?'First difference at output line '+diff.line+', column '+diff.column+'.':'',clue:sourceCheck(job.source,kind)})
+ }
  const debug=ok?'':debugHint(msg.error?runtimeCause(msg.error):diff.kind,job.source,{diff,live:true,q:job.question});
  const text=msg.error?`<p class="bad">${esc(msg.error)}</p>`:'';
  const preview=(name,s)=>`<div><small>${name}</small><pre>${esc(s)||'(empty)'}</pre></div>`;
@@ -275,6 +282,10 @@ function receive({data:m,target}){
   case 'warning':$('#results').innerHTML=`<details><summary>Compiler warnings</summary><pre>${esc(m.message)}</pre></details>`;break;
   case 'diagnostics':
   case 'error':
+   if(m.stage==='diagnostics'){
+    const {title,why,fix,line}=compileIssue(m.message);
+    job.feedback.push({compile:{title,why,fix,line}})
+   }
    $('#results').innerHTML=m.stage==='diagnostics'?debugCompile(m.message,job.source,true):`<pre>${esc(m.message)}</pre>`;
    finishRun(m.stage==='diagnostics'?'Compilation failed':'Compiler error','bad',m.stage==='error');break;
   case 'run':
@@ -305,7 +316,7 @@ async function runProgram(custom,example=false){
  const cases=custom?[[$('[data-field="stdin"]').value,$('[data-field="expected"]').value||null]]:sample?[sample]:problemFor(active).cases;
  const question=mock?null:retry?revisionQuestion(retry):arenaById.get(editingArena());
  if(example&&!question?.worked)return;
- const current=job={cases:example?[question.worked]:cases,custom,source,question,example,passed:0};
+ const current=job={cases:example?[question.worked]:cases,custom,source,question,example,passed:0,feedback:[]};
  clearTimeout(release);
  $('#results').replaceChildren();
  $('.case-tabs [aria-controls="test-results"]').dataset.outcome='';

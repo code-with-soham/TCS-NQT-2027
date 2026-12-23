@@ -130,7 +130,7 @@ const cloudSync=(()=>{
   if(!valid(next)||!saving)throw Error('Local save unavailable. Export a backup first.');
   localStorage.setItem(storageKey,JSON.stringify(next));
   const focus=document.activeElement;
-  const target=focus.matches('main [data-note]')?'main [data-note]':focus.id==='search'?'#search':null;
+  const target=focus.id==='coach-input'?'#coach-input':focus.matches('main [data-note]')?'main [data-note]':focus.id==='search'?'#search':null;
   state=next;observed=JSON.stringify(snapshot());active=null;
   render();
   if(target&&$(target)){

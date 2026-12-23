@@ -21,8 +21,10 @@ const debugGuide={
  value:['Wrong answer','The program finished, but a value did not match.','Trace a small example by hand. Compare the input order, branching and final output with the statement.']
 };
 function validDebug(r){
- return r.causes===undefined||Array.isArray(r.causes)&&r.causes.length<=5&&
-  r.causes.every(k=>typeof k==='string'&&Object.hasOwn(debugGuide,k))
+ const known=k=>typeof k==='string'&&Object.hasOwn(debugGuide,k);
+ return (r.causes===undefined||Array.isArray(r.causes)&&r.causes.length<=5&&r.causes.every(known))&&
+  (r.caseCauses===undefined||Array.isArray(r.caseCauses)&&r.caseCauses.length===5&&
+   r.caseCauses.every((k,i)=>r.verdicts?.[i]==='Passed'?k===null:known(k)))
 }
 function runtimeCause(message){
  if(/64 KiB|output exceeded/i.test(message))return 'outputLimit';

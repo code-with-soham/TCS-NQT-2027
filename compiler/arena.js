@@ -223,6 +223,7 @@ async function gradeArena(){
     <div class="between"><h3>${q.title}</h3><h2 class="${score===50?'green':'accent'}">${score}/50</h2></div>
     <p>${score===50?'Solved · All five hidden tests passed.':score/10+' of 5 passed. This attempt is in your mistake notebook.'}</p>
     ${arenaFeedback(q,result,code)}
+    ${coachResultButton(id,rec.history.at(-1).submitted)}
     <div class="actions">${button('arena-question:'+id,score===50?'View solution':'Try again','btn primary')+arenaButton()+notebookButton()}</div>
     ${next?button('arena-question:'+next.q.id,`<span class="flex">Next · ${next.q.title}<small>${next.reason} · ${next.q.level}</small></span>${ic('arrow-right',17)}`,'linkrow'):''}
     ${arenaHistory(q)}</div>`)
