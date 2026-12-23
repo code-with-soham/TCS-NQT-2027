@@ -24,6 +24,13 @@ test('Clang explanation follows the first source error and keeps diagnostic text
  assert.equal(app.compileIssue("main.cpp:1:4: error: expected '}'").title,'Unclosed delimiter');
  assert.equal(app.compileIssue('ld: error: undefined symbol: main').title,'Missing definition')
 });
+test('empty exit call explains the required status and offers a main return',()=>{
+ const issue=app.compileIssue("main.cpp:13:1: error: no matching function for call to 'exit'");
+ assert.equal(issue.line,13);
+ assert.equal(issue.title,'Invalid exit call');
+ assert.match(issue.fix,/return 0;/);
+ assert.equal(app.compileIssue("error: no matching function for call to 'sum'").title,'Function arguments')
+});
 test('output comparison matches grader rules and pinpoints the first visible difference',()=>{
  assert.equal(app.compareOutput('A\n2','A\r\n2 \n'),null);
  const diff=app.compareOutput('A\n123','A\n128');

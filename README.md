@@ -44,6 +44,12 @@ The report groups recurring errors by failed submission, highlights topics below
 
 The default mock interval is four days while rebuilding accuracy, three for timed practice and five for maintaining a confirmed 85+. Weekly hours, rest days, today’s override, due reviews, full simulations and the final exam taper can change these intervals. With no graded work in the reporting week, the regular daily planner applies.
 
+## C++ workspace
+
+On larger screens, drag the divider or focus it and use the arrow keys to adjust the problem sidebar. Double-click it to reset. The browser remembers its width. Choose **Hide problem** for a wider editor or **Expand** to use the entire window. **Restore** brings the layout back. On phones, switch between **Problem & submit** and **Code**.
+
+Use the arrows beside the save status to scroll to the first or last line. Select **Custom input** or **Test results** to open the lower panel, then select it again to close it. Runs open results automatically. Scroll the output separately to inspect long errors. **Ctrl + Enter** runs the sample or practice tests and **Ctrl + Shift + Enter** runs custom input. The timer continues in every layout.
+
 ## C++ error analysis
 
 Run a sample or a custom case with an expected answer to see the first differing output character, including whitespace. For compilation failures, start with the first Clang error. **Go to line** selects the relevant source line when it is available. Expand **Compiler message** to read the original diagnostics. Runtime and wrong-answer hints can suggest expressions to inspect. A **Possible source** is a heuristic clue and may point to an unrelated line.

@@ -65,6 +65,7 @@ function compileIssue(log){
   [/missing terminating|unterminated/i,'Unclosed text','A quote or comment is still open.','Close strings with double quotes and single characters with single quotes. Escape embedded quotes.'],
   [/redefinition|redeclaration/,'Duplicate declaration','The same name was defined twice in one scope.','Remove the second declaration or assign to the existing variable. Keep only one main function.'],
   [/invalid operands|invalid argument type|no viable overloaded/,'Incompatible operands','This operator cannot be used with the supplied types.','Inspect both operands. Use >> with cin, << with cout, and integer operands with %.'],
+  [/no matching function for call to ['"](?:std::)?exit['"]/,'Invalid exit call','C++ exit needs exactly one integer status argument.','Use return 0; to finish main successfully. If you need to terminate the whole program from another function, use std::exit(0) with <cstdlib>.'],
   [/no matching function|too (?:few|many) arguments|no matching constructor/,'Function arguments','No matching call accepts these arguments.','Compare the count, order and types with the function signature. Read the candidate notes below.'],
   [/cannot initialize|no viable conversion|incompatible|cannot convert|assigning to/,'Type mismatch','The expression and its destination have incompatible types.','Compare the declared types. Convert text and numbers explicitly and check the function return type.'],
   [/no member named|not a member/,'Unknown member','The type or namespace does not expose that name here.','Check the object type, member spelling and required header. For a vector, use size() for its length.'],
@@ -154,6 +155,7 @@ document.addEventListener('click',e=>{
  if(rows[index]===undefined)return;
  const first=rows.slice(0,index).reduce((n,s)=>n+s.length+1,0);
  const last=first+rows[index].length;
+ editor.closest('.workbench')?.revealEditor?.();
  editor.focus();
  editor.setSelectionRange(first,last);
  editor.scrollTop=Math.max(0,index-3)*parseFloat(getComputedStyle(editor).lineHeight);
