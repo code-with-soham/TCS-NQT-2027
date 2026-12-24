@@ -16,29 +16,31 @@ export default async function handler(req, res) {
       !history.every(pair => bounded(pair?.question, 2000) && bounded(pair?.answer, 2000)) ||
       JSON.stringify(history).length > 18000) return res.status(400).end();
 
-  const token = req.headers['x-vercel-oidc-token'] || process.env.VERCEL_OIDC_TOKEN;
-  if (!token) return res.status(503).json({ error:'configuration' });
-  const messages = [
-    { role:'system', content:tutor },
-    ...history.flatMap(({question, answer}) => [
-      { role:'user', content:question }, { role:'assistant', content:answer }
-    ]),
-    { role:'user', content:JSON.stringify({ snapshot, attachedCpp:code, message }) }
+  const key = process.env.GEMINI_API_KEY?.trim();
+  if (!key) return res.status(503).json({ error:'configuration' });
+  const turn = (role,text) => ({role,parts:[{text}]});
+  const contents = [
+    ...history.flatMap(({question,answer}) => [turn('user',question),turn('model',answer)]),
+    turn('user',JSON.stringify({ snapshot, attachedCpp:code, message }))
   ];
   try {
-    const result = await fetch('https://ai-gateway.vercel.sh/v1/chat/completions', {
-      method:'POST', signal:AbortSignal.timeout(35000),
-      headers:{ Authorization:'Bearer '+token, 'Content-Type':'application/json' },
-      body:JSON.stringify({ model:'openai/gpt-4.1-mini', messages, max_tokens:1600, temperature:0.3 })
+    const result = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite:generateContent', {
+      method:'POST', signal:AbortSignal.timeout(35000), redirect:'error',
+      headers:{ 'x-goog-api-key':key, 'Content-Type':'application/json' },
+      body:JSON.stringify({
+        systemInstruction:{parts:[{text:tutor}]}, contents,
+        generationConfig:{maxOutputTokens:2048}
+      })
     });
     if (!result.ok) {
-      const problem = {401:'configuration',402:'credits',403:'verification',429:'busy'}[result.status];
+      const problem = {400:'configuration',401:'configuration',403:'configuration',429:'busy'}[result.status];
       return res.status(result.status===429 ? 429 : 503).json({ error:problem || 'unavailable' });
     }
     const data = await result.json();
-    const choice = data.choices?.[0], reply = choice?.message?.content;
+    const choice = data.candidates?.[0];
+    const reply = choice?.content?.parts?.filter(p=>!p.thought && typeof p.text==='string').map(p=>p.text).join('');
     if (!bounded(reply, 16000) || !reply.trim()) return res.status(502).end();
-    return res.json({ reply:reply.trim(), truncated:choice.finish_reason==='length' });
+    return res.json({ reply:reply.trim(), truncated:choice.finishReason==='MAX_TOKENS' });
   } catch {
     return res.status(503).json({ error:'unavailable' });
   }

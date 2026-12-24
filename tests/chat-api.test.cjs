@@ -3,7 +3,8 @@ const assert=require('node:assert/strict');
 const {createHash}=require('node:crypto');
 const token='a'.repeat(64), origin='https://code-with-soham.github.io';
 process.env.NQT_LOGIN_DIGEST=createHash('sha256').update(token).digest('hex');
-const headers={origin,authorization:'Bearer '+token,'x-vercel-oidc-token':'fake-gateway-token'};
+const headers={origin,authorization:'Bearer '+token};
+process.env.GEMINI_API_KEY='fake-test-key';
 const body={snapshot:'{}',code:'int x;',message:'How can I improve?',history:[]};
 async function invoke(req,api='chat'){
  const {default:handler}=await import('../sync-api/api/'+api+'.mjs');
@@ -30,18 +31,24 @@ test('only the server sets the model, instructions, roles and authorization',asy
  let call;
  t.mock.method(global,'fetch',async(url,init)=>{
   call={url,...init};
-  return Response.json({choices:[{message:{content:'Simulated advice'}}]})
+  return Response.json({candidates:[{content:{parts:[{thought:true,text:'omit'},{text:'Simulated advice'}]}}]})
  });
  const res=await invoke({body:{...body,model:'evil',history:[{question:'Q',answer:'A'}],private:'secret'}});
  assert.equal(res.data.reply,'Simulated advice');
- assert.equal(call.url,'https://ai-gateway.vercel.sh/v1/chat/completions');
- assert.equal(call.headers.Authorization,'Bearer fake-gateway-token');
- assert.doesNotMatch(call.body,/secret|evil|fake-gateway-token|a{64}/);
- assert.deepEqual(JSON.parse(call.body).messages.map(m=>m.role),['system','user','assistant','user'])
+ assert.equal(call.url,'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite:generateContent');
+ assert.equal(call.headers['x-goog-api-key'],'fake-test-key');
+ assert.doesNotMatch(call.body,/secret|evil|fake-test-key|a{64}/);
+ assert.deepEqual(JSON.parse(call.body).contents.map(m=>m.role),['user','model','user'])
 });
 test('upstream failures give safe retry information',async t=>{
- t.mock.method(global,'fetch',async()=>new Response('sensitive error',{status:402}));
+ t.mock.method(global,'fetch',async()=>new Response('sensitive error',{status:429}));
  const result=await invoke({});
- assert.equal(result.code,503);
- assert.deepEqual(result.data,{error:'credits'})
+ assert.equal(result.code,429);
+ assert.deepEqual(result.data,{error:'busy'})
+});
+test('missing production configuration never sends data',async t=>{
+ const f=t.mock.method(global,'fetch',async()=>{throw Error()});
+ delete process.env.GEMINI_API_KEY;
+ assert.equal((await invoke({})).data.error,'configuration');
+ assert.equal(f.mock.callCount(),0)
 });

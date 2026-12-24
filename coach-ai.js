@@ -14,10 +14,10 @@ function tutorSettings(){
  if(state.coding?.current)return coachSend('',coachBlocked());
  const online=hosted&&cloudSync.signedIn();
  modal('Study chat options',`<div class="flow tutor-options">
- <div><h3>Cloud AI · GPT-4.1 mini</h3>
- <p>Talk through your day or debug C++ with follow-up questions. Sends your message, up to four recent cloud exchanges, today’s plan, progress, recent grading summaries, relevant exercise text and any code you attach to OpenAI through Vercel AI Gateway. Uses Gateway credits.</p>
+ <div><h3>Gemini 3.1 Flash-Lite</h3>
+ <p>Talk through your day or debug C++ with follow-up questions. Sends your message, up to four recent cloud exchanges, today’s plan, progress, recent grading summaries, relevant exercise text and any code you attach to Google Gemini. Free-tier limits apply. Google may use free-tier data to improve products. Use an unbilled project to avoid charges.</p>
  <p>Leave out private codes and secrets. AI can make mistakes. Verify fixes in the compiler.</p>
- ${online?coachButton(['Enable cloud AI','cloud-ai'],true):hosted?coachButton(['Sign in to cloud sync','sign-in']):'<small>Cloud AI requires the hosted dashboard.</small>'}</div>
+ ${online?coachButton(['Enable Gemini','cloud-ai'],true):hosted?coachButton(['Sign in to cloud sync','sign-in']):'<small>Cloud AI requires the hosted dashboard.</small>'}</div>
  <div><h3>On-device AI</h3><p>Uses your browser’s local model. The first message may download a large model. Best for short questions in English.</p>
  <span id="device-ai">Checking browser support…</span></div>
  <div><h3>Local guide</h3><p>Checklist commands, progress and saved mistakes work without AI. Switching modes clears AI memory and removes attachments.</p>
@@ -110,7 +110,7 @@ function chooseSource(){
 }
 function tutorControls(){
  if(state.coding?.current)return '<small>AI paused during timed attempts</small>';
- const label=tutorMode==='cloud'?'Cloud AI':tutorMode==='device'?'Device AI':'Enable AI';
+ const label=tutorMode==='cloud'?'Gemini':tutorMode==='device'?'Device AI':'Enable AI';
  return `<div class="tutor-bar">${coachButton([label,'options'],true)}
  ${tutorMode?coachButton(['Attach C++','attach']):'<small>Local guide</small>'}
  ${tutorFile?`<button class="chip" data-coach="remove" aria-label="Remove attachment" title="Remove attachment"><span>${esc(tutorFile.info.title)}</span> ×</button>`:''}
@@ -150,7 +150,7 @@ async function askTutor(message){
  if(tutorJob)return;
  const day=chatDay,mode=tutorMode;
  if(!mode||state.coding?.current)return coachSend('',coachBlocked());
- if(/(?:^|[^a-f0-9])(?:[a-f0-9]{5}[-\s]?){8}(?![a-f0-9])|(?:sk-|ghp_)[\w-]{20,}/i.test(message+'\n'+(tutorFile?.code||''))){
+ if(/(?:^|[^a-f0-9])(?:[a-f0-9]{5}[-\s]?){8}(?![a-f0-9])|(?:AIza|AQ\.|sk-|ghp_)[\w-]{20,}/i.test(message+'\n'+(tutorFile?.code||''))){
   chatDraft=message;render();toast('Remove possible credentials before sending.');return
  }
  const request=coachParse(message);
@@ -179,7 +179,7 @@ async function askTutor(message){
    actions.push(coachAction(step));
    if(!step.done&&step.manual)actions.push(['Mark step '+step.num+' done','done:'+step.key])
   }else if(chatContext.attempt&&!tutorFile)actions.push(['Choose submission','attach']);
-  chatLog.push({...coachReply(reply,actions),ai:mode})
+  chatLog.push({...coachReply(reply,actions),ai:mode==='cloud'?'gemini':mode})
  }catch(e){
   if(tutorJob!==job)return;
   const msg=job.signal.aborted?'AI took too long.':e.name==='Error'?e.message:'Could not reach the AI model.';

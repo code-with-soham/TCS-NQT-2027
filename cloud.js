@@ -297,8 +297,8 @@ const cloudSync=(()=>{
   const data=await r.json().catch(()=>({}));
   if(session!==current||r.status===401)throw Error('Sign in again to use cloud AI.');
   if(!r.ok||typeof data.reply!=='string'||!data.reply.trim()){
-   const messages={credits:'The AI credit limit was reached.',verification:'Vercel denied model access. Check AI Gateway account verification.',
-    busy:'AI is busy. Please retry shortly.',configuration:'AI Gateway authentication is unavailable.'};
+   const messages={busy:'Gemini quota or rate limit reached. Try later or use on-device AI.',
+    configuration:'Check GEMINI_API_KEY in the Vercel production settings and redeploy.'};
    throw Error(messages[data.error]||'Cloud AI is unavailable right now.')
   }
   return data.reply+(data.truncated?'\n\nReply cut short. Ask me to continue.':'')

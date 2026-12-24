@@ -99,7 +99,7 @@ function coachBubble(m){
  const user=m.user===true;
  return `<div class="coach-turn${user?' from-user':''}">
  ${user?'':`<span class="coach-mark">${ic('chat',17)}</span>`}
- <div class="coach-bubble"><div>${m.ai?'<small>'+(m.ai==='cloud'?'Cloud AI':'On-device AI')+'</small>'+tutorMarkup(m.text):esc(m.text)}</div>${m.file?'<small>C++ · '+esc(m.file)+'</small>':''}${m.actions.length?`<div class="actions">${m.actions.map((a,i)=>coachButton(a,i===0)).join('')}</div>`:''}</div></div>`
+ <div class="coach-bubble"><div>${m.ai?'<small>'+(m.ai==='gemini'?'Gemini':m.ai==='cloud'?'Previous cloud reply':'On-device AI')+'</small>'+tutorMarkup(m.text):esc(m.text)}</div>${m.file?'<small>C++ · '+esc(m.file)+'</small>':''}${m.actions.length?`<div class="actions">${m.actions.map((a,i)=>coachButton(a,i===0)).join('')}</div>`:''}</div></div>`
 }
 const coachSignature=steps=>steps.map(s=>s.key+Number(s.done)).join('|');
 function coachPage(){
@@ -123,12 +123,12 @@ function coachPage(){
  <div><h1>Study chat</h1><small>${fmt(new Date(),false)} · ${summary}</small></div></div>
  ${coachButton(['Clear','clear'])}</div>
  <div id="coach-log" role="log" aria-label="Today’s conversation" aria-live="polite" tabindex="0">
- ${coachBubble(welcome)}${chatLog.map(coachBubble).join('')}${tutorJob?'<div class="tutor-wait" role="status">'+(tutorMode==='cloud'?'Waiting for cloud AI…':'Preparing on-device reply…')+'</div>':''}</div>
+ ${coachBubble(welcome)}${chatLog.map(coachBubble).join('')}${tutorJob?'<div class="tutor-wait" role="status">'+(tutorMode==='cloud'?'Waiting for Gemini…':'Preparing on-device reply…')+'</div>':''}</div>
  <div class="coach-compose"><div class="coach-prompts">${prompts.map(label=>coachButton([label,'ask:'+label])).join('')}</div>
  ${tutorControls()}
  <form id="coach-form"><textarea rows="1" id="coach-input" aria-label="Ask about your studies" placeholder="${tutorMode&&!state.coding?.current?'Ask a question or paste C++…':'Ask or type “Step 3 done”'}" autocomplete="off" maxlength="12000" ${tutorJob?'disabled':''}>${esc(chatDraft)}</textarea>
  <button class="btn primary" aria-label="Send message" type="submit" ${tutorJob?'disabled':''}>${ic('arrow-right',20)}</button></form>
- <small>${tutorMode==='cloud'?'Cloud AI · Messages, progress and attachments shared · Uses credits':tutorMode?'On-device AI · Check suggestions in the compiler':'Today’s chat stays in this browser'} · Shift + Enter for a new line</small></div></section>`
+ <small>${tutorMode==='cloud'?'Gemini · Messages, progress and attachments shared with Google':tutorMode?'On-device AI · Check suggestions in the compiler':'Today’s chat stays in this browser'} · Shift + Enter for a new line</small></div></section>`
 }
 function mountCoach(){
  const log=$('#coach-log'),input=$('#coach-input');
