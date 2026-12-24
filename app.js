@@ -74,12 +74,13 @@ function render(){
   state.lastDay=day;state.lastDate=iso(new Date());save()
  }
  document.documentElement.classList.toggle('light',state.theme==='light');
- $('nav').innerHTML=Object.entries(tabs).map(([key,[n,name]])=>`<a href="#${key}" ${(view===key||view==='arena'&&key==='practice')?'class="active" aria-current="page"':''}>${ic(n,17)}${name}</a>`).join('');
+ $('nav').innerHTML=Object.entries(tabs).map(([key,[n,name]])=>`<a href="#${key}" ${(view===key||['arena','pyq'].includes(view)&&key==='practice')?'class="active" aria-current="page"':''}>${ic(n,17)}${name}</a>`).join('');
  $('.tools').innerHTML=(hosted?cloudSync.menu():'')+icon('theme',state.theme==='dark'?'sun':'moon','Switch theme')+icon('settings','settings','Settings & backup')+button('profile','SK','avatar','Study profile');
- $('main').innerHTML=({today:dashboard,coach:coachPage,plan:roadmap,practice,arena:arenaPage,resources,progress})[view]();
+ $('main').innerHTML=({today:dashboard,coach:coachPage,plan:roadmap,practice,arena:arenaPage,pyq:previousPage,resources,progress})[view]();
  if(state.coding?.current)$('main').insertAdjacentHTML('afterbegin',mockBanner());
  if(view==='practice'||view==='resources')results();
  if(view==='arena')arenaResults();
+ if(view==='pyq')previousResults();
  if(view==='coach')mountCoach();
  if(hosted)cloudSync.paint();
  tick()
@@ -132,6 +133,7 @@ function dashboard(){
  <div class="digits" data-clock></div><div class="presets">${[25,45,90].map(m=>button('preset:'+m,m+' min','choice'+(m===state.timer.minutes?' active':''))).join('')}</div>
  <div class="row">${button('timer','','btn flex')+button('reset',ic('rotate-ccw',17),'btn','Reset timer')}</div></section>
  <section class="card pad quick"><h2>Quick access</h2>
+ ${previousLink()}
  ${button('arena',ic('code-xml')+'Coding Arena · '+arenaBank.length+' questions'+ic('chevron-right',16),'')}
  ${button('simulator',ic('timer')+'Full exam · 190 min'+ic('chevron-right',16),'')}
  ${button('coding',ic('code-xml')+'Coding mock · 90 min'+ic('chevron-right',16),'')}
@@ -161,7 +163,7 @@ function toolbar(options,placeholder){
  <select id="filter" aria-label="Filter">${Object.entries(options).map(([k,v])=>`<option value="${k}" ${filter===k?'selected':''}>${v}</option>`).join('')}</select></div><div class="flow"><small id="matches"></small><section class="card" id="list"></section></div>`
 }
 function practice(){
- return heading('Practice',`<div class="actions">${button('arena',ic('code-xml')+'Coding Arena','btn primary')+button('simulator','Full exam · 190 min')+button('coding','Coding mock')+button('smart',ic('rotate-ccw')+'Smart revision')+button('mock',ic('clipboard-list')+'Mock tests')}</div>`)+`<p>Work through a scheduled problem, revisit a mistake or find another exercise in your sheets.</p>`+
+ return heading('Practice',`<div class="actions">${previousLink()+button('arena',ic('code-xml')+'Coding Arena','btn primary')+button('simulator','Full exam · 190 min')+button('coding','Coding mock')+button('smart',ic('rotate-ccw')+'Smart revision')+button('mock',ic('clipboard-list')+'Mock tests')}</div>`)+`<p>Work through a scheduled problem, revisit a mistake or find another exercise in your sheets.</p>`+
  toolbar({'':'All session tasks',code:'Coding',focus:'Targeted coding',apt:'Aptitude & verbal',high:'High priority',pending:'Unfinished',review:'Revision queue',sheet:'Workbook links'},'Search practice tasks…')
 }
 // Files stay in this tab. Only names already in the study catalog are matched.
@@ -462,7 +464,7 @@ $('#restore').onchange=async e=>{
  }catch{toast('Restore failed. Check the backup and browser space.')}
 };
 calendarAtRender=localDay();
-if(location.hash==='#arena'||Object.hasOwn(tabs,location.hash.slice(1)))view=location.hash.slice(1);
+if(location.hash==='#pyq'||location.hash==='#arena'||Object.hasOwn(tabs,location.hash.slice(1)))view=location.hash.slice(1);
 render();if(!save())toast('Storage unavailable. Use Export backup to keep your work.');
 setInterval(tick,500);
 cloudSync.init().finally(()=>{

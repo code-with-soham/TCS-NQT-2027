@@ -2,7 +2,7 @@
 const {execFileSync}=require('node:child_process');
 const fs=require('node:fs'),path=require('node:path'),os=require('node:os');
 const assert=require('node:assert/strict');
-const bank=require('node:vm').runInNewContext(['arena-bank','foundations'].map(file=>fs.readFileSync(path.join(__dirname,'../compiler/'+file+'.js'),'utf8')).join('\n')+'\narenaBank',{document:{addEventListener(){}}});
+const bank=require('node:vm').runInNewContext(['arena-bank','foundations','previous'].map(file=>fs.readFileSync(path.join(__dirname,'../compiler/'+file+'.js'),'utf8')).join('\n')+'\narenaBank',{document:{addEventListener(){}}});
 const runner=bank.map(({solution},i)=>solution.replace('int main()', 'int solve'+i+'()')).join('\n');
 const file=path.join(os.tmpdir(),'nqt-arena-'+process.pid+(process.platform==='win32'?'.exe':''));
 const source='#include <bits/stdc++.h>\n#if defined(__GNUC__) && __GNUC__ < 7\n#define gcd __gcd\n#endif\n'+runner+

@@ -226,6 +226,7 @@ function topicPanel(d){
  <div class="between actions"><b>${count}/5 solved · ${t.name}</b>${button('topics','Choose topic','chip')}</div>
  <p>Study the pattern, then solve the five questions in order. One sample and five hidden tests per question.</p>
  <details><summary>Study · ${t.name}</summary>${topicLesson(t)}</details>
+ ${lessonPrevious(t)}
  ${extras.length?`<details><summary>More on this topic · ${extras.length} outside your time budget</summary>${extras.map(s=>button(s.action,s.title+' · '+s.min+' min','linkrow')).join('')}</details>`:''}
  <div class="actions">${button('smart','Review past mistakes','chip')+weeklyButton()}</div>
  </div>`
@@ -278,7 +279,7 @@ document.addEventListener('click',event=>{
  if(!topic)return;
  if(cmd==='learn'){
   if(state.coding?.current)return openCoding();
-  modal(topic.name,topicLesson(topic)+topicSteps(topic).map(s=>button(s.action,`<span class="flex">${s.title}<small>${s.detail}</small></span>${s.complete?ic('circle-check'):ic('arrow-right')}`,'linkrow')).join(''));
+  modal(topic.name,topicLesson(topic)+lessonPrevious(topic)+topicSteps(topic).map(s=>button(s.action,`<span class="flex">${s.title}<small>${s.detail}</small></span>${s.complete?ic('circle-check'):ic('arrow-right')}`,'linkrow')).join(''));
  }
  if(cmd==='swap-topic'&&current().topic&&!current().archive){
   const slot=studyPlan.find(x=>x.topic===topic);

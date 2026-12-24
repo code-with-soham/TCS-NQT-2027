@@ -4,6 +4,12 @@
 
 A 45-day coding-first study plan with C++17 practice, 90-minute fixed and adaptive mocks, hidden-case scoring, weak-topic analysis, and spaced revision.
 
+## Previous-year coding
+
+[Browse the topic-wise question bank](https://code-with-soham.github.io/TCS-NQT-2027/#pyq) or select **Previous-year questions** from Today, Practice or the Arena. Search by title, topic, source number or year. Open any question to run the sample and submit C++17 against five hidden tests. Scores, drafts and mistakes use the Arena records.
+
+The portal restates all 40 entries from the TCS section of the supplied previous-year compilation and six March shift questions from the 2026 solutions booklet. Page numbers refer to PDF pages. The booklets are third-party study material. Year and shift labels reflect their attribution. Constraints, ties, empty results, formatting and tests are standardised for local grading. The practice sets stay separate from the five daily questions. Hidden tests are concealed in the interface but delivered to the browser for local grading.
+
 ## Coding foundations
 
 From 24 December 2026 the first 14 study days each focus on one coding topic. Start with **Study first**, trace the example, then solve five original Arena problems. The lesson connects a technique to the TCS section in the supplied previous-year compilation. On GitHub Pages, select your local resource folder when prompted. No personal files are published.

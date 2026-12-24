@@ -1,6 +1,6 @@
 'use strict';
 
-const practiceTopics={...codingTopics,arrays:'Arrays'};
+const practiceTopics={...codingTopics,arrays:'Arrays',search:'Binary search',dp:'Dynamic programming'};
 const arenaById=new Map(arenaBank.map(q=>[q.id,q]));
 const arenaLevels=['Easy','Medium','Hard'];
 const arenaTime=q=>({Easy:20,Medium:30,Hard:45})[q.level];
@@ -39,7 +39,7 @@ function rankArena(ranking){
   const rate=practice===null?row.rate:row.rate===null?practice:(practice+row.rate)/2;
   stats.set(row.skill,{rate,level:levelFor(rate)})
  }
- return arenaBank.map((q,index)=>{
+ return arenaBank.filter(q=>!q.no).map((q,index)=>{
   const {rate,level}=stats.get(q.skill)||{rate:null,level:'Easy'};
   const score=arenaScore(q),started=!!arenaRecord(q);
   const gap=Math.abs(arenaLevels.indexOf(level)-arenaLevels.indexOf(q.level));
@@ -110,7 +110,7 @@ function arenaPage(){
  const choices=xs=>Object.fromEntries(xs.map(x=>[x,x]));
  return heading('Coding Practice Arena',button('practice','Back to Practice','chip'))+`<div class="flow arena-page">
  <section class="card pad flow">
- <div class="actions">${button('topics','14 coding lessons','chip')}</div><div class="between actions"><h2>${solved} / ${arenaBank.length} solved</h2>${notebookButton()}</div>
+ <div class="actions">${previousLink()+button('topics','14 coding lessons','chip')}</div><div class="between actions"><h2>${solved} / ${arenaBank.length} solved</h2>${notebookButton()}</div>
  <div class="track"><i style="width:${100*solved/arenaBank.length}%"></i></div>
  <p>${count('Retry')} to retry · ${count('Draft')} drafts · C++17 · Five hidden tests per question</p>
  ${picks.length?`<div><h3>Recommended for you</h3>
@@ -134,7 +134,7 @@ function arenaResults(){
  $('#arena-count').textContent=matches.length?'Showing '+Math.min(f.limit,matches.length)+' of '+matches.length:'No matching questions. Try another filter.';
  $('#arena-list').innerHTML=matches.slice(0,f.limit).map(q=>{
   const score=arenaScore(q);
-  return button('arena-question:'+q.id,`<span class="flex">${q.title}<small>${practiceTopics[q.skill]} · ${q.level} · ${arenaTime(q)} min</small></span>
+  return button('arena-question:'+q.id,`<span class="flex">${q.title}<small>${q.no?previousLabel(q)+' · ':''}${practiceTopics[q.skill]} · ${q.level} · ${arenaTime(q)} min</small></span>
   <span class="small ${score===50?'green':score===null?'muted':'accent'}">${arenaStatus(q)}${score===null?'':' · '+score+'/50'}</span>${ic('chevron-right',16)}`,'linkrow')
  }).join('')+(matches.length>f.limit?' <div class="pad">'+button('arena-more','Show more questions')+'</div>':'')
 }
@@ -167,7 +167,8 @@ function openArena(id){
  if(studyPlan[today()].run.some(t=>t.id===id))rec.day=today();
  mockSave();
  const intro=`<div class="between actions" id="arena-editor" data-id="${id}">
- <span class="badge">${q.level} · ${foundationById.get(id)?.name||practiceTopics[q.skill]}</span>${arenaButton()}</div>
+ <span class="badge">${q.level} · ${foundationById.get(id)?.name||practiceTopics[q.skill]}</span>${q.no?button('pyq','Previous-year list','chip'):arenaButton()}</div>
+ ${q.no?`<small>${previousLabel(q)} · ${q.shift?'TCS 2026 Solutions':'Previous Year Coding Questions'} · Portal test format</small>`:''}
  ${taskTimer(arenaTime(q))}
  ${rec.history.length?`<small>Latest score · ${arenaScore(q)}/50</small>`:''}`;
  const previous=rec.history.at(-1);
@@ -220,13 +221,13 @@ async function gradeArena(){
   render();
   if(visible()){
    const score=questionScore(result);
-   const next=foundationById.has(id)?topicNext(id):rankArena(topicRanking).find(row=>row.q.id!==id&&arenaScore(row.q)!==50);
+   const next=q.no?previousNext(q):foundationById.has(id)?topicNext(id):rankArena(topicRanking).find(row=>row.q.id!==id&&arenaScore(row.q)!==50);
    modal('Arena result',`<div class="flow" id="arena-result">
     <div class="between"><h3>${q.title}</h3><h2 class="${score===50?'green':'accent'}">${score}/50</h2></div>
     <p>${score===50?'Solved · All five hidden tests passed.':score/10+' of 5 passed. This attempt is in your mistake notebook.'}</p>
     ${arenaFeedback(q,result,code)}
     ${coachResultButton(id,rec.history.at(-1).submitted)}
-    <div class="actions">${button('arena-question:'+id,score===50?'View solution':'Try again','btn primary')+arenaButton()+notebookButton()}</div>
+    <div class="actions">${button('arena-question:'+id,score===50?'View solution':'Try again','btn primary')+(q.no?button('pyq','Previous-year list','chip'):arenaButton())+notebookButton()}</div>
     ${next?button('arena-question:'+next.q.id,`<span class="flex">Next · ${next.q.title}<small>${next.reason} · ${next.q.level}</small></span>${ic('arrow-right',17)}`,'linkrow'):''}
     ${arenaHistory(q)}</div>`)
   }else toast(q.title+' · '+questionScore(result)+'/50');

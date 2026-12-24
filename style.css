@@ -709,3 +709,16 @@ main:has(.coach-shell) .mock-banner{margin:0;border-radius:0}
 .foundation details{min-width:0}
 .foundation summary{cursor:pointer;color:var(--accent);font-weight:600}
 .foundation .linkrow{width:100%}
+
+.previous-page label{display:grid;gap:5px;font-size:13px;color:var(--muted)}
+.previous-page :is(select,input){color:var(--ink);font-size:16px}
+.previous-page label.flex{min-width:min(230px,100%)}
+.past-group+.past-group{border-top:1px solid var(--line)}
+.past-group summary{cursor:pointer;padding:18px;font-weight:650}
+.past-group summary:hover,.past-lesson summary{color:var(--accent)}
+.past-group summary small{margin-left:8px;font-weight:450}
+.past-group[open] summary{background:var(--tint);color:var(--accent)}
+.past-lesson summary{cursor:pointer;padding:12px 0}
+.past-lesson .linkrow,.past-group .linkrow{width:100%;text-align:left}
+.past-lesson .linkrow .flex,.past-group .linkrow .flex{min-width:0}
+@media(max-width:520px){.previous-page h2{font-size:17px}.past-group summary{padding:14px}.past-lesson .linkrow{padding:10px 0}}
