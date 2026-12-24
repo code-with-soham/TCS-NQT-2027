@@ -10,9 +10,16 @@ function validSnapshot(snapshot){
  return snapshot&&valid({...defaults(),...snapshot})&&snapshot.coding&&
   Object.hasOwn(snapshot,'data')&&Object.hasOwn(snapshot,'notes')&&Object.hasOwn(snapshot,'mocks')
 }
+// Snapshots are JSON. Object insertion order is not a progress change.
+function sameStudy(a,b){
+ if(a===b)return true;
+ if(!a||!b||typeof a!=='object'||typeof b!=='object'||Array.isArray(a)!==Array.isArray(b))return false;
+ const keys=Object.keys(a);
+ return keys.length===Object.keys(b).length&&keys.every(k=>Object.hasOwn(b,k)&&sameStudy(a[k],b[k]))
+}
 function mergeStudy(base,device,cloud,prefer=''){
  const conflicts=new Set();
- const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ const equal=sameStudy;
  const record=x=>x&&typeof x==='object'&&!Array.isArray(x);
  const keys=(...objects)=>new Set(objects.flatMap(o=>Object.keys(o||{})));
  function choose(b,l,r,label){
@@ -58,7 +65,8 @@ function mergeStudy(base,device,cloud,prefer=''){
    pending:pending&&retries.some(x=>x.submitted===pending.submitted)?null:pending}]
  }));
  let current;
- const sameAttempt=l.current&&r.current&&b.current&&attemptId(l.current)===attemptId(r.current)&&attemptId(l.current)===attemptId(b.current);
+ const samePaper=(a,b)=>attemptId(a)===attemptId(b)&&a.mode===b.mode&&a.paper===b.paper&&equal(a.ids,b.ids)&&a.fullExam?.form===b.fullExam?.form;
+ const sameAttempt=l.current&&r.current&&b.current&&samePaper(l.current,r.current)&&samePaper(l.current,b.current);
  if(sameAttempt&&l.current.fullExam){
   const [old,left,right]=[b,l,r].map(x=>x.current.fullExam);
   // Preserve a locked section as a unit. Never mix a later deadline with
@@ -79,7 +87,11 @@ function mergeStudy(base,device,cloud,prefer=''){
   current={...l.current,drafts,index:l.current.index===b.current.index?r.current.index:l.current.index}
  }else current=choose(b.current,l.current,r.current,'Active coding mock');
  // A submitted mock must not restart on another device.
- if(current&&attempts.some(a=>attemptId(a)===attemptId(current)))current=null;
+ const closesDraft=[l.current,r.current].some(draft=>draft&&!equal(draft,b.current)&&attempts.some(a=>attemptId(a)===attemptId(draft)&&!equal(a.drafts,draft.drafts)));
+ if(closesDraft)conflicts.add('Submitted mock and concurrent draft (download both backups before closing the draft)');
+ if(current&&attempts.some(a=>attemptId(a)===attemptId(current))){
+  current=null
+ }
  const arena=Object.fromEntries([...keys(base.arena,device.arena,cloud.arena)].map(id=>{
   const [prior,local,remote]=[base,device,cloud].map(s=>s.arena?.[id]);
   if(!local||!remote)return [id,choose(prior,local,remote,'Arena practice')];
@@ -101,5 +113,5 @@ function mergeStudy(base,device,cloud,prefer=''){
   mocks:history(base.mocks,device.mocks,cloud.mocks,JSON.stringify,'Manual mock scores'),
   coding:{current,history:attempts,revisions}
  }));
- return {merged:studySnapshot(merged),conflicts:[...conflicts]}
+ return {merged:studySnapshot(merged),conflicts:[...conflicts],closesDraft}
 }

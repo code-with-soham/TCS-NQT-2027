@@ -5,8 +5,10 @@ const cloudSync=(()=>{
  const encoder=new TextEncoder();
  let session=null,baseline=null,tag=null,conflict=null,last=0;
  let busy=false,queued=false,waiting=false,timer,observed='',status='Sign in',problem='',blocked=false;
+ const retryDelays=[1500,4000,10000];
+ let collisions=0,paused=false,backoff=false;
  const snapshot=()=>studySnapshot(state);
- const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ const same=(a,b)=>sameStudy(a,b);
  const b64=bytes=>{
   let s='';
   for(let i=0;i<bytes.length;i+=16384)s+=String.fromCharCode(...bytes.subarray(i,i+16384));
@@ -44,6 +46,7 @@ const cloudSync=(()=>{
   if(!validSnapshot(value))throw Error('The cloud save could not be validated. Your local progress is unchanged.');
   return studySnapshot(value)
  }
+ const validVersion=t=>typeof t==='string'&&/^[\x21-\x7e]{1,150}$/.test(t)&&!t.includes('*');
  async function request(s,op,version,box){
   if(box?.length>4100000)throw Error('This save exceeds the cloud limit. Export a backup.');
   const controller=new AbortController(), timeout=setTimeout(()=>controller.abort(),25000);
@@ -52,10 +55,15 @@ const cloudSync=(()=>{
     headers:{Authorization:'Bearer '+s.auth,'Content-Type':'application/json'},
     body:JSON.stringify({op,tag:version,box})});
    if(r.status===401)throw Error('Sign-in code rejected. Check your personal code.');
+   // Older deployments return an empty body on a version conflict.
    if(r.status===409)return {changed:true};
    if(!r.ok)throw Error('Cloud unavailable. Check your connection and retry.');
    const reply=await r.json();
-   if(reply.tag!==null&&typeof reply.tag!=='string')throw Error('Unexpected cloud response.');
+   if(!reply||reply.changed!==undefined||
+      (reply.tag!==null&&!validVersion(reply.tag))||
+      (op==='write'&&!reply.tag)||
+      (op==='read'&&(reply.box!==undefined?(!reply.tag||typeof reply.box!=='string'||!reply.box):reply.tag!==version)))
+    throw Error('Cloud version unavailable. No changes applied.');
    return reply
   }finally{clearTimeout(timeout)}
  }
@@ -104,6 +112,7 @@ const cloudSync=(()=>{
   paint()
  }
  function schedule(ms=2000){
+  if(paused||backoff)return;
   clearTimeout(timer);
   if(session&&!blocked&&!conflict)timer=setTimeout(()=>run(),ms)
  }
@@ -112,7 +121,7 @@ const cloudSync=(()=>{
   const current=JSON.stringify(snapshot());
   if(observed===current)return;
   observed=current;
-  if(conflict)return;
+  if(conflict||paused||backoff)return;
   paint(navigator.onLine?'Pending':'Offline','');
   schedule(2500)
  }
@@ -121,12 +130,13 @@ const cloudSync=(()=>{
    !!arenaJob||!!grading||Object.values(state.coding?.revisions||{}).some(r=>r.pending)
  }
  function remember(remote,version,box){
-  if(version&&box)localStorage.setItem(cacheKey,JSON.stringify({tag:version,box}));
-  else localStorage.removeItem(cacheKey);
+  if(!validVersion(version)||!box)throw Error('Missing cloud confirmation.');
+  localStorage.setItem(cacheKey,JSON.stringify({tag:version,box}));
+  // apply() clones before rendering so edits cannot mutate this ancestor.
   baseline=remote;tag=version
  }
  function apply(value){
-  const next={...state,...value};
+  const next={...state,...studySnapshot(value)};
   if(!valid(next)||!saving)throw Error('Local save unavailable. Export a backup first.');
   localStorage.setItem(storageKey,JSON.stringify(next));
   const focus=document.activeElement;
@@ -143,8 +153,21 @@ const cloudSync=(()=>{
   if(e.name==='QuotaExceededError')return 'Browser storage full. Export a backup.';
   return e.name==='Error'?e.message:'Could not sync. Your browser save is unchanged. Try again.'
  }
- async function run(login=null){
-  if(blocked||conflict||(!session&&!login))return;
+ function retryConflict(){
+  queued=false;
+  clearTimeout(timer);
+  if(collisions>=retryDelays.length){
+   paused=true;
+   paint('Paused','Cloud versions still conflict. Local progress is saved. Close other editing tabs, then choose Sync now to fetch a fresh copy.');
+   return
+  }
+  const delay=retryDelays[collisions++];
+  backoff=true;
+  paint('Retry '+collisions+'/'+retryDelays.length,'Cloud version changed. Checking a fresh copy in '+Math.ceil(delay/1000)+' seconds.');
+  timer=setTimeout(()=>{backoff=false;return run()},delay+Math.floor(Math.random()*500))
+ }
+ async function run(login=null,choice=null){
+  if(blocked||paused||backoff||(conflict&&!choice)||(!session&&!login))return;
   if(busy){queued=true;return}
   busy=true;waiting=false;clearTimeout(timer);
   paint(login?'Signing in':'Syncing','');
@@ -156,12 +179,24 @@ const cloudSync=(()=>{
    if(!baseline){
     const cached=JSON.parse(localStorage.getItem(cacheKey)||'null');
     if(cached&&!login){
+     if(!validVersion(cached.tag))throw Error('Invalid saved cloud version. Export a backup first.');
      baseline=await unseal(cached.box,s);tag=cached.tag
     }else{baseline=studySnapshot(defaults());tag=null}
    }
-   const reply=await request(s,'read',tag);
+   // Bypass conditional reads after a failed comparison. Keep the last
+   // common ancestor until the server confirms the combined snapshot.
+   const fresh=collisions>0||!!choice;
+   const reply=await request(s,'read',fresh?null:tag);
    if(blocked)return;
-   if(!reply.box&&reply.tag!==tag)throw Error('Cloud version unavailable. Sync paused to protect this device.');
+   if(reply.changed){
+    if(!session||choice)throw Error('Cloud version changed. Please retry.');
+    retryConflict();return
+   }
+   if((tag!==null||choice||collisions)&&reply.tag===null){
+    if(!choice)paused=true;
+    paint(choice?'Review':'Paused','Cloud copy missing. Sync stopped to protect your progress.');
+    return
+   }
    const remote=reply.box?await unseal(reply.box,s):baseline;
    if(blocked)return;
    if(login){
@@ -171,38 +206,56 @@ const cloudSync=(()=>{
     open()
    }
    const here=snapshot();
-   const {merged,conflicts}=mergeStudy(baseline,here,remote);
-   if(conflicts.length){
-    conflict={remote,reply,labels:conflicts};
+   const confirmed=choice&&reply.tag===conflict.reply.tag&&same(remote,conflict.remote)&&same(here,conflict.here);
+   const {merged,conflicts,closesDraft}=mergeStudy(baseline,here,remote,confirmed?choice:'');
+   if(conflicts.length&&!confirmed){
+    conflict={remote,reply,here,labels:conflicts,closesDraft};
+    collisions=0;
     paint('Review','Choose how to combine your edits in Cloud sync.');
     if($('dialog').open&&$('#cloud-panel'))open();
     else toast('Conflicting edits. Open Cloud sync to review.');
     return
    }
-   if(!same(merged,here)){
-    if(editing()){
-     waiting=true;
-     paint('Update ready','Finish editing and close the panel to load your other device’s changes.');
-     return
-    }
-    apply(merged);applied=true
+   if(!validSnapshot(merged))throw Error('The changes cannot be combined. Download backups first.');
+   const needsApply=!same(merged,here);
+   if(needsApply&&editing()){
+    waiting=true;
+    paint('Update ready','Finish editing and close the panel to load your other device’s changes.');
+    return
    }
-   if(reply.box)remember(remote,reply.tag,reply.box);
-   if(tag===null||!same(merged,remote)){
+   let committed=reply;
+   if(reply.tag===null||!same(merged,remote)){
     const box=await seal(merged,s);
     if(blocked)return;
-    const result=await request(s,'write',tag,box);
+    if(!same(here,snapshot())||needsApply&&editing()){
+     if(conflict){paint('Review','Your edits changed. Review the conflict again.');return}
+     queued=true;paint('Pending','');return
+    }
+    const result=await request(s,'write',reply.tag,box);
     if(blocked)return;
-    if(result.changed){queued=true;paint('Rechecking','');return}
-    if(!result.tag)throw Error('Save was not confirmed. Try again.');
-    remember(merged,result.tag,box)
+    if(result.changed){
+     conflict=null;
+     if($('#cloud-panel'))open();
+     retryConflict();return
+    }
+    committed={tag:result.tag,box}
    }
+   // A user may type or start an exam while the conditional write is in flight.
+   // Never install an older snapshot over those edits.
+   if(needsApply&&(!same(here,snapshot())||editing())){
+    if(conflict){conflict=null;if($('#cloud-panel'))open()}
+    queued=true;paint('Pending','');return
+   }
+   if(needsApply){apply(merged);applied=true}
+   if(committed.box)remember(merged,committed.tag,committed.box);
+   collisions=0;
+   if(conflict){conflict=null;if($('#cloud-panel'))open()}
    last=Date.now();
    if(!same(merged,snapshot())){queued=true;paint('Pending','')}
    else paint('Synced','')
   }catch(e){
    paint(session?(navigator.onLine?'Retry':'Offline'):'Sign in',safeError(e));
-   if(session&&navigator.onLine)schedule(30000)
+   if(session&&navigator.onLine&&!conflict)schedule(30000)
   }finally{
    busy=false;
    if(!session){baseline=null;tag=null;if(!problem)paint('Sign in','')}
@@ -219,15 +272,10 @@ const cloudSync=(()=>{
   }
  }
  function resolve(prefer){
-  if(!conflict||busy)return;
-  const {remote,reply}=conflict;
-  const {merged}=mergeStudy(baseline,snapshot(),remote,prefer);
-  try{
-   if(!validSnapshot(merged))throw Error('The changes cannot be combined. Download both backups first.');
-   apply(merged);
-   if(reply.box)remember(remote,reply.tag,reply.box);
-   conflict=null;open();run();resumeAfterSync()
-  }catch(e){paint('Review',safeError(e))}
+  if(conflict&&!busy){
+   if(conflict.closesDraft&&!confirm('A submitted mock cannot be reopened. This will close the concurrent draft. Download both backups first if you need that draft. Continue?'))return;
+   run(null,prefer)
+  }
  }
  function logout(){
   if(busy)return;
@@ -237,6 +285,7 @@ const cloudSync=(()=>{
    toast('Sync pending changes before clearing this device.');return
   }
   if(clear&&!confirm('Clear progress and drafts from this browser? Your cloud save stays available.'))return;
+  paused=backoff=false;collisions=0;
   clearTimeout(timer);session=null;baseline=null;tag=null;last=0;conflict=null;waiting=false;
   localStorage.removeItem(linkKey);sessionStorage.removeItem(linkKey);
   localStorage.removeItem(cacheKey);
@@ -258,7 +307,10 @@ const cloudSync=(()=>{
   document.addEventListener('click',e=>{
    const action=e.target.closest('[data-act]')?.dataset.act;
    if(action==='cloud')open();
-   if(action==='sync-now')run();
+   if(action==='sync-now'&&!busy&&!backoff){
+    if(paused){paused=false;collisions=1}
+    run()
+   }
    if(action==='cloud-out')logout();
    if(action==='cloud-local')resolve('local');
    if(action==='cloud-remote')resolve('cloud');
@@ -269,7 +321,7 @@ const cloudSync=(()=>{
   });
   document.addEventListener('focusout',()=>{if(waiting)schedule(350)});
   addEventListener('online',()=>schedule(100));
-  addEventListener('offline',()=>{if(session&&!conflict)paint('Offline','Your changes will sync when you reconnect.')});
+  addEventListener('offline',()=>{if(session&&!conflict&&!paused&&!backoff)paint('Offline','Your changes will sync when you reconnect.')});
   addEventListener('focus',()=>{if(Date.now()-last>5000)schedule(450)});
   document.addEventListener('visibilitychange',()=>{
    if(!document.hidden)schedule(150);
