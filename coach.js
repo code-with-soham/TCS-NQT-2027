@@ -57,6 +57,10 @@ function coachCheckStep(s,d,steps,then){
 }
 function coachAnswer(message){
  const req=coachParse(message),ctx=chatContext,d=studyPlan[today()],steps=coachSteps(d);
+ if(/\b(?:pyqs?|previous[- ]year)\b/i.test(message)&&/progress|performance|accuracy|results|solved|score/i.test(message)){
+  const p=paperStats();
+  return coachReply(p.attempted?`PYQs · ${p.solved}/${p.total} solved. ${p.firstPass} on the first try, ${p.recovered} recovered. Latest hidden tests · ${p.passed}/${p.cases} passed (${p.accuracy}%).`:'Submit a previous-year question to start tracking your score.',[['PYQ performance','pyq']])
+ }
  const s=req.number!==null?steps[req.number-1]:steps.find(x=>x.key===ctx.step);
  if(localDay()!==today()&&['step','done','next','today','morning','afternoon','evening','coding','pending','aptitude','revision','completed'].includes(req.kind))
   return coachReply('Today is outside the 45-day course. Your saved progress and graded mistakes are still available.',[['Progress','ask:Progress']]);
@@ -198,6 +202,7 @@ document.addEventListener('click',e=>{
   return
  }
  if(cmd==='today')return navigate('today');
+ if(cmd==='pyq')return navigate('pyq');
  if(cmd==='notebook')return showNotebook();
  if(cmd==='resume')return state.coding?.current?openCoding():coachSend('Next step');
  if(cmd==='practice'){

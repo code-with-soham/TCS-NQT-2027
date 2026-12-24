@@ -53,10 +53,11 @@ function tutorSnapshot(){
  const snapshot={
   date:chatDay,codingTopic:d.topic?.name,daysToTarget:d.left,plan:localDay()===today()?coachSummary(steps):'Outside course dates',
   steps:steps.map(s=>({n:s.num,block:s.period,title:s.task.title,minutes:s.task.min,done:s.done,
-   type:s.task.kind||categories[s.task.type],manual:s.manual,selected:s.key===chatContext.step||undefined})),
+   type:s.task.pyq?'PYQ':s.task.kind||categories[s.task.type],manual:s.manual,selected:s.key===chatContext.step||undefined})),
   readiness:m?{score:m.score,provisional:m.provisional,mocks:m.n,accuracy:Math.round(m.accuracy),
    speed:Math.round(m.speed),revision:m.revision===null?null:Math.round(m.revision),due:m.due}:null,
   weakest:topicRanking.filter(x=>x.rate!==null).slice(0,3).map(({title,rate,issue})=>({title,rate,issue})),
+  previousYear:typeof paperStats==='function'?paperStats():undefined,
   casesToday:{passed:todayRows.reduce((n,e)=>n+e.passed,0),total:todayRows.length*5},
   selectedExercise:stepProblem(steps.find(s=>s.key===chatContext.step)),
   discussing:focus?{...briefResult(focus),problem:tutorFile?undefined:focus.q.prompt?.slice(0,1800)}:undefined,

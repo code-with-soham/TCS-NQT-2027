@@ -187,8 +187,8 @@ for(const topic of foundationTopics)topic.ids.forEach((id,i)=>{
 function topicSteps(topic){
  return topic.ids.map((id,i)=>{
   const q=arenaById.get(id),score=arenaScore(q);
-  return {kind:'arena',id,title:q.title,min:arenaTime(q),complete:score===50,action:'arena-question:'+id,
-   detail:'Q'+(i+1)+' · '+topic.name+' · '+q.level+(score===null?'':' · '+score/10+'/5 tests')}
+  return {kind:'arena',id,pyq:!!q.no,title:q.title,min:arenaTime(q),complete:score===50,action:'arena-question:'+id,
+   detail:'Q'+(i+1)+' · '+(q.no?'PYQ · '+previousLabel(q):topic.name)+' · '+q.level+(score===null?'':' · '+score/10+'/5 tests')}
  })
 }
 function applyFoundations(schedule,weekly){
@@ -220,26 +220,27 @@ function applyFoundations(schedule,weekly){
 }
 function topicPanel(d){
  const t=d.topic;
+ const papers=d.topicSet.filter(s=>s.pyq);
  const count=d.topicSet.filter(s=>s.complete).length;
  const extras=d.topicSet.filter(s=>!d.run.includes(s));
  return `<div class="plan-summary foundation">
  <div class="between actions"><b>${count}/5 solved · ${t.name}</b>${button('topics','Choose topic','chip')}</div>
- <p>Study the pattern, then solve the five questions in order. One sample and five hidden tests per question.</p>
+ <p>${papers.length?`${papers.length} previous-year ${papers.length===1?'question':'questions'} in your five · ${papers.filter(s=>s.complete).length}/${papers.length} PYQs solved`:'Five focused exercises. No matching PYQ in your bank for this technique.'}</p>
  <details><summary>Study · ${t.name}</summary>${topicLesson(t)}</details>
  ${lessonPrevious(t)}
- ${extras.length?`<details><summary>More on this topic · ${extras.length} outside your time budget</summary>${extras.map(s=>button(s.action,s.title+' · '+s.min+' min','linkrow')).join('')}</details>`:''}
- <div class="actions">${button('smart','Review past mistakes','chip')+weeklyButton()}</div>
+ ${extras.length?`<details><summary>More on this topic · ${extras.length} outside your time budget</summary>${extras.map(s=>button(s.action,(s.pyq?'PYQ · ':'')+s.title+' · '+s.min+' min','linkrow')).join('')}</details>`:''}
+ <div class="actions">${button('pyq','PYQ performance','chip')+button('smart','Review past mistakes','chip')+weeklyButton()}</div>
  </div>`
 }
 // PDF page numbers include the book cover and index.
 const paperLinks=[
- [218,'Roll call','Compare Q3 with the roll-call exercise. Explain why the full class size is one greater than the scan count.'],
- [261,'Q21 · Character shifts','Extend Badge cipher to a configurable shift. Handle uppercase letters and digits in separate cycles.'],
+ [218,'Roll call','Try the roll-call PYQ in your daily five. Explain why the full class size is one greater than the scan count.'],
+ [261,'Q21 · Character shifts','Trace the configurable shift in the encoding PYQ. Handle uppercase letters and digits in separate cycles.'],
  [233,'Q9 · Shipping charges','Write a table of charge boundaries before coding. Test one value below, at and above each boundary.'],
  [228,'Q7 · Armstrong numbers','Reuse the digit loop twice. First count the digits, then add each digit raised to that count.'],
  [220,'Q4 · Prime digit sums','Combine digit extraction with a divisor check. Remember that 0 and 1 are not prime.'],
  [225,'Q6 · Student rankings','Sort records by score and keep each name attached to its score. Check what happens at the cutoff.'],
- [231,'Q8 · Single occurrences','Match Singleton invoice with this exercise. Try a list in which every number repeats and explain the resulting sum.'],
+ [231,'Q8 · Single occurrences','Try the single-occurrence PYQ from this lesson. Try a list in which every number repeats and explain the resulting sum.'],
  [264,'Q22 · Character input','Build a count table from individually supplied characters. Compare that input format with a single word.'],
  [212,'Q1 · Majority element','Change the stored value from last position to frequency. Check the threshold in the question before selecting a winner.'],
  [235,'Q10 · Target sum','Relate the target interval to the difference between two prefix totals. Test a negative entry.'],
@@ -253,7 +254,7 @@ function topicLesson(t){
  return `<div class="flow topic-lesson"><p>${esc(t.lesson)}</p><pre>${esc(t.code)}</pre><p>${esc(t.trace)}</p>
  <b>Previous-year connection · ${esc(label)}</b><p>${esc(idea)}</p>
  <div class="actions">${source(pyqBook,page,'TCS section')}${t.book===pyqBook&&t.page===page?'':source(t.book,t.page,t.reference)}${t.index===0?source('Array Easy Medium',1,'Array exercises'):''}${t.index===6?source('KN Academy Coding Sheet',0,'Frequency drill · row 19'):''}</div>
- <small>Original TCS-style practice · Solve from memory before opening hints.</small></div>`
+ <small>Solve from memory before opening hints.</small></div>`
 }
 function topicPicker(){
  const d=current();

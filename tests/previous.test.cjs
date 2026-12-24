@@ -25,10 +25,25 @@ test('previous-year index covers all source entries once with independent fixtur
  }
  assert.equal(run('arenaById.size'),211)
 });
-test('past papers stay outside the daily five and recommendations stay on topic',()=>{
+test('daily five include matching past papers and recommendations stay on topic',()=>{
  const run=bank();
- assert.ok(run('foundationTopics.every(t=>t.ids.every(id=>!arenaById.get(id).no))'));
+ assert.equal(run('new Set(foundationTopics.flatMap(t=>t.ids)).size'),70);
+ assert.equal(run('foundationTopics.flatMap(lessonPapers).length'),21);
+ assert.ok(run('foundationTopics.every(t=>t.ids.length===5 && t.ids.every(id=>foundationById.get(id)===t) && lessonPapers(t).length===[2,2,2,2,2,2,2,2,2,1,0,0,1,1][t.index] && lessonPapers(t).every(q=>previousLessons[t.index].includes(q.no)))'));
  assert.ok(run('previousLessons.flat().every(id=>previousBank[id-1])'));
  assert.ok(run('rankArena([]).every(r=>!r.q.no)'));
  assert.ok(run('previousGroups.every(g=>g.questions.every(q=>!previousNext(q)||g.questions.includes(previousNext(q).q)))'))
+});
+
+test('PYQ stats separate first and latest results, ignoring drafts and regular exercises',()=>{
+ const run=bank();
+ run(`function questionScore(r){return r.verdicts.filter(v=>v==='Passed').length*10}
+ function record(...scores){return {history:scores.map(n=>({result:{verdicts:Array.from({length:5},(_,i)=>i<n?'Passed':'Failed')}}))}}
+ state.arena[previousBank[2].id]=record(4,5);
+ state.arena[previousBank[33].id]=record(5);
+ state.arena[previousBank[18].id]={draft:'unfinished'};
+ state.arena[foundationTopics[0].ids[0]]=record(1);`);
+ assert.deepEqual({...run('paperStats()')},{total:46,attempted:2,submissions:3,solved:2,firstPass:1,recovered:1,firstCases:9,passed:10,cases:10,accuracy:100});
+ assert.equal(run('paperStats(lessonPapers(foundationTopics[0])).recovered'),1);
+ assert.equal(run('paperStats(lessonPapers(foundationTopics[0])).attempted'),1);
 });

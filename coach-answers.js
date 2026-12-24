@@ -32,7 +32,7 @@ function coachSummary(steps){
  return steps.length?`${n} of ${steps.length} steps complete · ${min?duration(min)+' planned work left':'All done'}`:'No required steps'
 }
 function coachLine(s){
- return `${s.done?'✓':'○'} Step ${s.num} · ${s.task.title} · ${s.task.min} min`
+ return `${s.done?'✓':'○'} Step ${s.num} · ${s.task.pyq?'PYQ · ':''}${s.task.title} · ${s.task.min} min`
 }
 function coachAction(s){
  return [s.done?'Review step '+s.num:'Open step '+s.num,'open:'+s.key]

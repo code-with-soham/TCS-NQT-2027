@@ -4,7 +4,7 @@ const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
 function load(){
  const ctx=vm.createContext({document:{addEventListener(){}},codingTopics:{},state:{},date:i=>new Date(2026,11,23+i),iso:d=>d.toISOString().slice(0,10)});
  const run=s=>vm.runInContext(s,ctx);
- for(const file of ['arena-bank','foundations','arena','planner'])run(fs.readFileSync(path.join(__dirname,'../compiler',file+'.js'),'utf8'));
+ for(const file of ['arena-bank','foundations','previous','arena','planner'])run(fs.readFileSync(path.join(__dirname,'../compiler',file+'.js'),'utf8'));
  run('function plan(){const days=Array.from({length:22},(_,index)=>({index,left:23-index,available:index===3?0:index===2?40:null,tasks:[],policy:{}}));applyFoundations(days,{});return days}');
  return run;
 }

@@ -102,7 +102,7 @@ const arenaFilters={topic:'',level:'',status:'',search:'',limit:20};
 function arenaPage(){
  const ranked=rankArena(topicRanking);
  const topic=studyPlan[today()].topic;
- const picks=topic?topic.ids.map(id=>arenaById.get(id)).filter(q=>arenaScore(q)!==50).slice(0,3).map(q=>({q,reason:topic.name})):arenaPicks(ranked);
+ const picks=topic?topic.ids.map(id=>arenaById.get(id)).filter(q=>arenaScore(q)!==50).slice(0,3).map(q=>({q,reason:(q.no?'PYQ · ':'')+topic.name})):arenaPicks(ranked);
  const count=status=>arenaBank.filter(q=>arenaStatus(q)===status).length;
  const solved=count('Solved');
  const options=(name,placeholder,choices)=>`<select aria-label="${placeholder}" data-arena-filter="${name}">
@@ -221,14 +221,16 @@ async function gradeArena(){
   render();
   if(visible()){
    const score=questionScore(result);
-   const next=q.no?previousNext(q):foundationById.has(id)?topicNext(id):rankArena(topicRanking).find(row=>row.q.id!==id&&arenaScore(row.q)!==50);
+   const daily=foundationById.has(id)&&view!=='pyq';
+   const next=daily?topicNext(id):q.no?previousNext(q):
+    rankArena(topicRanking).find(row=>row.q.id!==id&&arenaScore(row.q)!==50);
    modal('Arena result',`<div class="flow" id="arena-result">
     <div class="between"><h3>${q.title}</h3><h2 class="${score===50?'green':'accent'}">${score}/50</h2></div>
     <p>${score===50?'Solved · All five hidden tests passed.':score/10+' of 5 passed. This attempt is in your mistake notebook.'}</p>
     ${arenaFeedback(q,result,code)}
     ${coachResultButton(id,rec.history.at(-1).submitted)}
     <div class="actions">${button('arena-question:'+id,score===50?'View solution':'Try again','btn primary')+(q.no?button('pyq','Previous-year list','chip'):arenaButton())+notebookButton()}</div>
-    ${next?button('arena-question:'+next.q.id,`<span class="flex">Next · ${next.q.title}<small>${next.reason} · ${next.q.level}</small></span>${ic('arrow-right',17)}`,'linkrow'):''}
+    ${next?button('arena-question:'+next.q.id,`<span class="flex">Next · ${next.q.no?'PYQ · ':''}${next.q.title}<small>${next.reason} · ${next.q.level}</small></span>${ic('arrow-right',17)}`,'linkrow'):''}
     ${arenaHistory(q)}</div>`)
   }else toast(q.title+' · '+questionScore(result)+'/50');
   if(!saved)toast('Storage unavailable. Export a backup.')

@@ -858,22 +858,28 @@ int main() {
 // The 2026 booklet uses its own numbering. Keep storage IDs independent of source labels.
 past(41,1,'maps','Duplicate bank transactions',
  'Flag every transaction that has another record with the same sender, receiver and amount within 60 seconds, inclusive. The input may be out of time order. Report both sides of each match, but never print a record twice.\n\nRead n (1–2000), then n records of sender, receiver, amount with exactly two decimals and integer timestamp in seconds (0–10^9). Print flagged records unchanged in input order, one per line with single spaces. Print NONE if there are no matches.',
- 'A matching amount alone is insufficient.','Compare pairs with the same three identifying fields and mark both indices. Keep the input order for output.',
+ 'A matching amount alone is insufficient.','Hash the three identifying fields together. Sort each group by time and check adjacent pairs, retaining their original positions.',
  '5\nANU JON 200.50 1000\nANU JON 200.50 1050\nRAM SAM 300.00 2000\nANU JON 200.50 2000\nRAM SAM 300.00 2050~ANU JON 200.50 1000\nANU JON 200.50 1050\nRAM SAM 300.00 2000\nRAM SAM 300.00 2050|1 A B 1.00 1~NONE|2 A B 2.00 60 A B 2.00 0~A B 2.00 60\nA B 2.00 0|2 A B 1.00 0 A B 1.00 61~NONE|2 A B 1.00 2 B A 1.00 2~NONE|3 A B 1.00 0 A B 1.00 59 A B 1.00 118~A B 1.00 0\nA B 1.00 59\nA B 1.00 118|2 X Y 3.01 5 X Y 3.00 5~NONE',
  String.raw`#include <bits/stdc++.h>
 using namespace std;
 int main() {
     int n;
     cin >> n;
+    unordered_map<string, vector<pair<int,int>>> groups;
     vector<string> key(n);
     vector<int> t(n), bad(n);
     for (int i = 0; i < n; i++) {
         string a, b, c;
         cin >> a >> b >> c >> t[i];
         key[i] = a + " " + b + " " + c;
-        for (int j = 0; j < i; j++)
-            if (key[i] == key[j] && abs(t[i] - t[j]) <= 60)
-                bad[i] = bad[j] = 1;
+        groups[key[i]].push_back({t[i], i});
+    }
+    for (auto &group : groups) {
+        auto &entries = group.second;
+        sort(entries.begin(), entries.end());
+        for (size_t j = 1; j < entries.size(); ++j)
+            if (entries[j].first - entries[j-1].first <= 60)
+                bad[entries[j].second] = bad[entries[j-1].second] = 1;
     }
     bool any = false;
     for (int i = 0; i < n; i++)
@@ -884,7 +890,7 @@ int main() {
     if (!any)
         cout << "NONE";
     return 0;
-}`,'n²','n');
+}`,'n log n','n');
 past(42,5,'rules','Gym membership duration',
  'A gym offers 3, 6, 9 and 12 month plans costing 5000, 7000, 12000 and 15000 respectively. Follow the booklet’s pricing method. Use only one plan length, repeating it as necessary. Choose the longest length that divides the requested duration exactly, even if a shorter option would cost less.\n\nRead an integer number of months (1–1000000). Print the total cost or Error if no plan fits.',
  'Check exact divisibility in decreasing order of duration.','Use 12 before 9, then 6, then 3. Use a 64-bit total.',
@@ -1020,7 +1026,60 @@ const previousGroups=[
  ['Binary search',[40]],
  ['Optional · Dynamic programming',[37,44]]
 ].map(([name,ids])=>({name,questions:ids.map(id=>previousBank[id-1])}));
-const previousLessons=[[3,16,19],[34,21,22,31],[5,9,14,18,27,42,45],[7,28,30,35,39],[4,12,20,24,38],[2,6,23,43],[8,33,1,17,13,41],[26,29,32,36],[1,17,23],[10],[],[],[25,11],[6,16,46]];
+const previousLessons=[[3,16,19],[34,21,22,31],[5,9,14,18,27,42,45],[7,28,30,35,39],[4,12,20,24,38],[2,6,23,43],[8,33,1,17,13,41],[26,29,32,36],[1,17,23,41],[10],[],[],[25,11],[6,16,46]];
+// [one-based daily slot, bank number]. Lock the sequence to the topic,
+// never to the score, so submitting a solution cannot replace the next task.
+const dailyPapers=[
+ [[3,3],[5,19]], [[2,34],[5,21]], [[2,27],[4,45]], [[2,35],[4,28]],
+ [[2,38],[4,4]], [[2,2],[4,43]], [[2,33],[4,8]], [[2,26],[4,29]],
+ [[2,23],[5,41]], [[5,10]], [], [], [[5,25]], [[2,46]]
+];
+for(const topic of foundationTopics){
+ topic.practiceIds=[...topic.ids];
+ for(const [slot,no] of dailyPapers[topic.index]){
+  const q=previousBank[no-1];
+  foundationById.delete(topic.ids[slot-1]);
+  topic.ids[slot-1]=q.id;
+  foundationById.set(q.id,topic)
+ }
+}
+function paperStats(questions=previousBank){
+ const s={total:questions.length,attempted:0,submissions:0,solved:0,firstPass:0,recovered:0,passed:0,firstCases:0};
+ for(const q of questions){
+  const h=arenaRecord(q)?.history;
+  if(!h?.length)continue;
+  const first=questionScore(h[0].result)/10,last=questionScore(h.at(-1).result)/10;
+  s.attempted++;s.submissions+=h.length;s.firstCases+=first;s.passed+=last;
+  if(first===5)s.firstPass++;
+  if(last===5){s.solved++;if(first<5)s.recovered++}
+ }
+ s.cases=s.attempted*5;
+ s.accuracy=s.cases?Math.round(100*s.passed/s.cases):null;
+ return s
+}
+function lessonPapers(topic){
+ return topic?topic.ids.map(id=>arenaById.get(id)).filter(q=>q.no):[]
+}
+function paperReport(){
+ const s=paperStats();
+ const topic=studyPlan[today()].topic;
+ const daily=paperStats(lessonPapers(topic));
+ const rate=s.accuracy===null?'—':s.accuracy+'%';
+ const metric=(value,label)=>`<div><b>${value}</b><small>${label}</small></div>`;
+ const rows=previousGroups.map(({name,questions})=>{
+  const g=paperStats(questions);
+  const retry=questions.find(q=>arenaScore(q)!==null&&arenaScore(q)<50);
+  return `<div class="between actions pyq-breakdown"><div><b>${esc(name)}</b><small>${g.solved}/${g.total} solved · ${g.attempted?g.passed+'/'+g.cases+' cases passed':'No submissions'}</small></div>
+  ${retry?button('arena-question:'+retry.id,'Retry '+esc(retry.title),'chip'):''}</div>`
+ }).join('');
+ return `<section class="card pad flow pyq-report">
+ <div class="between actions"><h2>PYQ performance</h2>${view==='progress'?button('pyq','Open PYQs','chip'):`<small>${s.submissions} submissions</small>`}</div>
+ <div class="pyq-metrics">${metric(s.solved+'/'+s.total,'Solved')+metric(rate,'Latest case accuracy')+metric(s.attempted?s.firstPass+'/'+s.attempted:'—','First-try solves')+metric(s.recovered,'Solved after retry')}</div>
+ ${daily.total?`<div class="note">Today · ${esc(topic.name)} · ${daily.solved}/${daily.total} assigned PYQs solved${daily.cases?' · '+daily.passed+'/'+daily.cases+' cases passed on attempted questions':''}</div>`:''}
+ <p>${s.attempted?`Across ${s.attempted} attempted PYQ${s.attempted===1?'':'s'}, you passed ${s.firstCases}/${s.cases} cases on first attempts and ${s.passed}/${s.cases} on latest attempts. ${s.attempted-s.solved} to retry.`:'Submit a previous-year question to start tracking. Drafts and sample runs are excluded.'} Only PYQ submissions count here. Mock readiness is unchanged.</p>
+ <details><summary>Results by topic</summary>${rows}</details>
+ </section>`
+}
 function previousLink(){
  return button('pyq',ic('code-xml',17)+'Previous-year questions · '+previousBank.length,'btn')
 }
@@ -1034,23 +1093,25 @@ function previousRow(q){
  <span class="small ${score===50?'green':score===null?'muted':'accent'}">${arenaStatus(q)}${score===null?'':' · '+score/10+'/5'}</span>${ic('chevron-right',16)}`,'linkrow')
 }
 function lessonPrevious(topic){
- const ids=previousLessons[topic.index];
- if(!ids.length)return '';
- return `<details class="past-lesson"><summary>Previous-year practice · ${ids.length}</summary>
- <small>Optional · Separate from your daily five</small>${ids.map(id=>previousRow(previousBank[id-1])).join('')}</details>`
+ const ids=previousLessons[topic.index].filter(no=>!topic.ids.includes(previousBank[no-1].id));
+ const extra=topic.practiceIds.filter(id=>!topic.ids.includes(id));
+ if(!ids.length&&!extra.length)return '';
+ return `<details class="past-lesson"><summary>Extra practice · ${ids.length+extra.length}</summary>
+ <small>Optional · Separate from your daily five</small>${ids.map(id=>previousRow(previousBank[id-1])).join('')}${extra.map(id=>button('arena-question:'+id,esc(arenaById.get(id).title)+' · '+arenaStatus(arenaById.get(id)),'linkrow')).join('')}</details>`
 }
 const previousExpanded=new Set();
 function previousPage(){
  const solved=previousBank.filter(q=>arenaScore(q)===50).length;
  const lesson=studyPlan[today()].topic;
- const focus=lesson?previousLessons[lesson.index]:[];
+ const focus=lessonPapers(lesson);
  return heading('Previous-year coding',arenaButton())+`<div class="flow previous-page">
  <section class="card pad flow">
  <div class="between actions"><h2>${solved} / ${previousBank.length} solved</h2>${notebookButton()}</div>
  <div class="track"><i style="width:${100*solved/previousBank.length}%"></i></div>
  <p>40 entries from Previous Year Coding Questions.pdf and 6 shift questions from TCS 2026 Solutions.pdf. Statements are restated for C++17. The input formats, edge cases and five hidden tests are for this portal. Year labels appear only where supplied.</p>
- ${focus.length?`<div class="actions"><b>Today · ${esc(lesson.name)}</b>${focus.map(n=>button('arena-question:'+previousBank[n-1].id,'Q'+n+' · '+previousBank[n-1].title,'chip')).join('')}</div>`:''}
+ ${focus.length?`<div class="actions"><b>Daily five · ${esc(lesson.name)}</b>${focus.map(q=>button('arena-question:'+q.id,esc(q.title)+' · '+arenaStatus(q),'chip')).join('')}</div>`:''}
  </section>
+ ${paperReport()}
  <div class="actions"><label class="flex">Find a question<input id="pyq-search" type="search" placeholder="Topic, title, Q number or year" value="${esc(search)}"></label>
  <label>Progress<select id="pyq-status">${['All','New','Draft','Retry','Solved'].map(x=>`<option ${filter===x?'selected':''}>${x}</option>`).join('')}</select></label></div>
  <section class="card" id="pyq-list"></section></div>`

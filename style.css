@@ -722,3 +722,12 @@ main:has(.coach-shell) .mock-banner{margin:0;border-radius:0}
 .past-lesson .linkrow,.past-group .linkrow{width:100%;text-align:left}
 .past-lesson .linkrow .flex,.past-group .linkrow .flex{min-width:0}
 @media(max-width:520px){.previous-page h2{font-size:17px}.past-group summary{padding:14px}.past-lesson .linkrow{padding:10px 0}}
+
+.pyq-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.pyq-metrics>div{background:var(--soft);padding:12px;border-radius:12px}
+.pyq-metrics b{font-size:22px}
+.pyq-report small{display:block}
+.pyq-report summary{cursor:pointer;font-weight:600;color:var(--accent)}
+.pyq-breakdown{border-top:1px solid var(--line);padding:12px 0}
+.pyq-report details[open] summary{margin-bottom:12px}
+@media(max-width:700px){.pyq-metrics{grid-template-columns:1fr 1fr}}
