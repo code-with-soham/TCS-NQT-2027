@@ -5,7 +5,10 @@ const path = 'planner/v1.enc';
 const access = 'private';
 const tagOK = tag => tag === null || (typeof tag === 'string' && /^[\x21-\x7e]{1,150}$/.test(tag) && !tag.includes('*'));
 
-const conflict = (res, reason) => res.status(409).json({error:'version_conflict', reason});
+const conflict = (res, reason) => {
+  console.warn('Planner sync conflict', reason);
+  return res.status(409).json({error:'version_conflict', reason});
+};
 export default async function handler(req, res) {
   if (!authorized(req,res)) return;
   const { op, box, tag } = req.body || {};
@@ -23,15 +26,19 @@ export default async function handler(req, res) {
     if (op !== 'write' || typeof box !== 'string' || box.length < 40 ||
         box.length > 4100000 || !/^[A-Za-z0-9+/]+={0,2}$/.test(box)) return res.status(400).end();
     // A missing tag permits creation only. Updates must match the version read.
-    // get() exposes the HTTP ETag header. If quoted, verify its exact
+    // get() exposes the HTTP ETag header. Verify its exact
     // representation against Blob metadata before using the write API.
     // Never substitute a newer version or fall back to an unconditional put.
     let ifMatch = tag;
-    if (tag?.startsWith('"') && tag.endsWith('"')) {
+    if (tag !== null) {
       const metadata = await head(path);
       const stored = metadata.etag;
       if (!stored || !tagOK(stored)) return res.status(503).json({error:'version_unavailable'});
-      if (tag !== stored && tag !== '"' + stored + '"') return conflict(res,'version_changed');
+      if (tag !== stored && tag !== '"' + stored + '"' && stored !== '"' + tag + '"') {
+        console.warn('Planner version mismatch', {readLength:tag.length, metadataLength:stored.length,
+          quotedRead:tag.startsWith('"'), quotedMetadata:stored.startsWith('"'), weakRead:tag.startsWith('W/')});
+        return conflict(res,'version_changed');
+      }
       ifMatch = stored;
     }
     const result = await put(path, box, {
@@ -42,6 +49,7 @@ export default async function handler(req, res) {
     return res.json({tag:result.etag});
   } catch (err) {
     if (err instanceof BlobPreconditionFailedError || /already exists|precondition/i.test(err.message)) {
+      console.warn('Planner storage condition', {op,quoted:tag?.startsWith('"'),precondition:err instanceof BlobPreconditionFailedError});
       return conflict(res, op === 'read' ? 'read_conflict' : tag === null ? 'create_conflict' : 'write_conflict');
     }
     return res.status(503).end();
