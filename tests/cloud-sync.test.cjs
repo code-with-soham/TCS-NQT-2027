@@ -162,7 +162,7 @@ const box='A'.repeat(48);
 class Precondition extends Error{}
 async function route(body,overrides={}){
  const writes=[],reads=[];
- const ctx=vm.createContext({authorized:()=>true,BlobPreconditionFailedError:Precondition,Response,
+ const ctx=vm.createContext({authorized:()=>true,BlobPreconditionFailedError:Precondition,Response,Buffer,
   head:async()=>({etag:'A'}),get:async(_,o)=>{reads.push(o);return null},
   put:async(_,value,o)=>{writes.push(o);return {etag:'B'}},...overrides});
  const handler=vm.runInContext(source('sync-api/api/sync.mjs').replace(/^import .*$/gm,'')
@@ -240,4 +240,24 @@ test('a lost write acknowledgement is reconciled without rewriting the accepted 
  await tick();
  assert.equal(calls.filter(x=>x.op==='write').length,1);
  assert.equal(api.inspect().tag,'C');assert.deepEqual({...ctx.state.notes},{a:'device',b:'phone'})
+});
+
+test('weak private download tags migrate only via verified metadata and a strong conditional write',async()=>{
+ const weak='W/"A"',tag='"A"';
+ let conditional;
+ const get=async(_,o)=>{conditional=o.ifNoneMatch;return {statusCode:200,blob:{etag:weak},stream:box}};
+ const head=async()=>({etag:tag,size:box.length});
+ const read={op:'read',tag:weak};
+ const {res}=await route(read,{get,head});
+ assert.equal(conditional,undefined);
+ assert.equal(res.body.tag,tag);
+ assert.equal(res.body.box,box);
+ const update=await route({op:'write',box,tag:res.body.tag},{head});
+ assert.equal(update.writes[0].ifMatch,tag);
+ for(const meta of [{etag:'"B"',size:box.length},{etag:tag,size:1},{etag:weak,size:box.length}]){
+  const bad=await route(read,{get,head:async()=>meta});
+  assert.equal(bad.res.code,409);assert.equal(bad.writes.length,0)
+ }
+ const stale=await route({op:'write',box,tag:weak},{head});
+ assert.equal(stale.res.code,409);assert.equal(stale.writes.length,0)
 });
