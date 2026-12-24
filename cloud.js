@@ -312,7 +312,18 @@ const cloudSync=(()=>{
    const local=snapshot();
    output.textContent=(same(current,local)?'Cloud and browser match. ':'Cloud and browser differ. ')+
     (containsStudy(current,before)&&containsStudy(local,before)?
-     'All backed-up values are present in both copies.':'Some backup values have changed or are missing. Keep the backup for comparison.')
+     'All backed-up values are present in both copies.':'Some backup values have changed or are missing. Keep the backup for comparison.');
+   if(!containsStudy(current,before)||!containsStudy(local,before)){
+    const keys=Object.keys(before).filter(k=>!containsStudy(current[k],before[k])||!containsStudy(local[k],before[k]));
+    output.textContent+=' Check '+keys.join(', ')+'. ';
+    const exportCopy=document.createElement('button');
+    exportCopy.type='button';exportCopy.className='chip';
+    exportCopy.textContent='Download original as private JSON';
+    exportCopy.onclick=()=>{
+     if(session===s&&!blocked)download('nqt-original-cloud.json',JSON.stringify({...defaults(),...before},null,2),'application/json')
+    };
+    output.append(exportCopy)
+   }
   }catch{output.textContent='Could not verify this backup. No changes were made.'}
  }
  async function init(){

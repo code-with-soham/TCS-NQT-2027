@@ -264,7 +264,8 @@ test('weak private download tags migrate only via verified metadata and a strong
 
 test('encrypted backup verification reads only and detects lost or changed values',async()=>{
  const {run,ctx,calls,listeners}=await client({first:'safe',extra:'new'});
- const out={};
+ const out={append(el){this.exportCopy=el}};
+ ctx.document.createElement=()=>({});
  ctx.$=s=>s==='#verify-cloud-result'?out:null;
  ctx.respond=()=>remote('V',{first:'safe',extra:'new'});
  const check=async value=>{
@@ -272,7 +273,8 @@ test('encrypted backup verification reads only and detects lost or changed value
   await new Promise(resolve=>setImmediate(resolve));return out.textContent
  };
  assert.match(await check('safe'),/All backed-up values/);
- assert.match(await check('different'),/changed or are missing/);
+ assert.match(await check('different'),/Check notes/);
+ assert.equal(out.exportCopy.type,'button');
  assert.deepEqual(calls.map(x=>x.op),['read','read']);
  assert.ok(run('containsStudy([0,1,2,3],[1,3])&&!containsStudy([0,1,2,3],[1,1])'));
 });
