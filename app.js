@@ -25,6 +25,7 @@ function valid(s){
  const strings=o=>record(o)&&Object.values(o).every(v=>typeof v==='string');
  const dateOK=v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v)&&iso(new Date(v+'T12:00'))===v;
  const {availability,weekly}=s;
+ if(s.topicDays!==undefined&&(!record(s.topicDays)||Object.entries(s.topicDays).some(([day,index])=>!days[day]||!Number.isInteger(index)||index<0||index>=14)))return false;
  const validMinutes=m=>Number.isInteger(m)&&m>=0&&m<=1440;
  if(weekly!==undefined&&(!record(weekly)||!Object.entries(weekly).every(([k,m])=>/^[0-6]$/.test(k)&&validMinutes(m))))return false;
  return record(s)&&validArena(s.arena)&&(availability===undefined||record(availability)&&Object.entries(availability).every(([k,m])=>dateOK(k)&&validMinutes(m)))&&validPlanLog(s.planLog)&&validCoding(s.coding)&&s.version===1&&['dark','light'].includes(s.theme)&&dateOK(s.exam)&&strings(s.notes)&&record(s.data)&&
@@ -111,12 +112,13 @@ function dashboard(){
  <div class="meta"><span>${ic('clock',17)}${d.run.length?duration(plannedMinutes(d))+' planned':'Optional practice'}</span>
  ${code?'<span>'+ic('code-xml',18)+code+' coding '+(code===1?'question':'questions')+'</span>':''}
  ${apt?'<span>'+ic('book-open',16)+(d.run.some(t=>t.type===5)?'Aptitude mock':apt+' aptitude '+(apt===1?'drill':'drills'))+'</span>':''}</div>
- <div class="actions session-actions">${button('start',label+ic(all?'circle-check':'arrow-right',18),'btn primary')}
+ <div class="actions session-actions">${d.topic&&!n?button('learn:'+d.topic.index,'Study first','btn primary'):''}
+ ${button('start',label+ic(all?'circle-check':'arrow-right',18),d.topic&&!n?'btn':'btn primary')}
  ${day===today()&&d.left>0?availabilityButton(d,true):''}
  ${button('coach',ic('chat',17)+'Study chat','btn')}</div>
  </section>
  <div class="grid"><div class="flow">
- ${d.archive?dailyReviewBlock(day,items,dailyReviews(day,items)):''}
+ ${d.archive&&!d.topic?dailyReviewBlock(day,items,dailyReviews(day,items)):''}
  <section class="card"><div class="cardhead">
  <div class="between"><h2 class="label">${ic('list-checks',21)}${d.archive?'Course checklist':'Daily plan'}</h2><span class="small muted">${d.run.length?n+' of '+d.run.length+' complete':'No required tasks'}</span></div>
  ${d.run.length?'<div class="track"><i style="width:'+100*n/d.run.length+'%"></i></div>':''}</div>

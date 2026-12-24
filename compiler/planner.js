@@ -252,6 +252,7 @@ function baseStudyPlan(ranking,first=today(),options={}){
 }
 
 function planTitle(d){
+ if(d.topic)return d.topic.name;
  if(d.archive)return d.name;
  if(d.left>0&&d.blocked)return 'No more tasks today';
  if(d.left>0&&d.available===0)return 'Day off';
@@ -267,6 +268,7 @@ function planTitle(d){
  return d.name
 }
 function planSummary(d){
+ if(d.topic)return topicPanel(d);
  if(d.archive)return '';
  const m=d.metric;
  const gap=m?Math.max(0,codingGoal-m.score):null;

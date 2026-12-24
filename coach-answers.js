@@ -74,7 +74,7 @@ function coachPlan(d,steps,ctx,filter='today'){
   'No tasks fit today’s remaining study time. Your other practice is still available.',[['Progress','ask:Progress'],['View dashboard','today']]);
  const label=period||({today:'Today',coding:'Coding',aptitude:'Aptitude & verbal',revision:'Revision',completed:'Completed',pending:'Remaining'})[filter];
  if(!subset.length)return coachReply(label+' · Nothing in this part of today’s plan. '+coachSummary(steps),[['All steps','ask:Today'],['Next step','ask:Next step']]);
- const lines=[label+' · '+coachSummary(['completed','pending'].includes(filter)?steps:subset)];
+ const lines=[(d.topic?d.topic.name+' · ':'')+label+' · '+coachSummary(['completed','pending'].includes(filter)?steps:subset)];
  let block;
  for(const s of subset){
   if(!period&&s.period!==block){block=s.period;lines.push(block)}

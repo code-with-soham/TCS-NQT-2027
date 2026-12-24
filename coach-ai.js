@@ -51,7 +51,7 @@ function tutorSnapshot(){
  const run=latestCoachRun?.stamp===chatContext.run?latestCoachRun:null;
  // Explicitly pick fields. Never serialize a study record, raw diagnostic or test array.
  const snapshot={
-  date:chatDay,daysToTarget:d.left,plan:localDay()===today()?coachSummary(steps):'Outside course dates',
+  date:chatDay,codingTopic:d.topic?.name,daysToTarget:d.left,plan:localDay()===today()?coachSummary(steps):'Outside course dates',
   steps:steps.map(s=>({n:s.num,block:s.period,title:s.task.title,minutes:s.task.min,done:s.done,
    type:s.task.kind||categories[s.task.type],manual:s.manual,selected:s.key===chatContext.step||undefined})),
   readiness:m?{score:m.score,provisional:m.provisional,mocks:m.n,accuracy:Math.round(m.accuracy),

@@ -112,7 +112,7 @@ function showNotebook(){
  <div class="actions pattern-list">${repeated.map(p=>`<button class="chip" data-pattern="${p.tag}" title="${p.hits} submissions across ${p.questions.size} ${p.questions.size===1?'question':'questions'}">${p.tag} · ${p.hits}</button>`).join('')}</div></div>
  <div class="book-filters">
  <select aria-label="Error pattern" id="book-issue"><option value="">All patterns</option>${options(book.patterns.map(p=>p.tag),v=>v)}</select>
- <select aria-label="Coding topic" id="book-topic"><option value="">All topics</option>${options(skills,v=>codingTopics[v])}</select>
+ <select aria-label="Coding topic" id="book-topic"><option value="">All topics</option>${options(skills,v=>practiceTopics[v])}</select>
  <select aria-label="Attempt type" id="book-source"><option value="">All attempts</option><option>Mock</option><option>Revision</option><option>Arena</option></select>
  <select aria-label="Question status" id="book-status"><option value="">All statuses</option><option value="open">To retry</option><option value="pass">Now passing</option><option value="new">Unreviewed</option></select>
  </div>
@@ -142,7 +142,7 @@ function renderNotebook(entries,tag){
  const mocks=entries.filter(r=>r.source==='Mock').length;
  const arena=entries.filter(r=>r.source==='Arena').length;
  el.innerHTML=`<section class="note book-practice">
- <h3>${codingTopics[pick.skill]} · ${pick.issue}</h3><p>${practiceTips[pick.issue]}</p>
+ <h3>${practiceTopics[pick.skill]} · ${pick.issue}</h3><p>${practiceTips[pick.issue]}</p>
  ${tag?`<small>${mocks} mock misses · ${entries.length-mocks-arena} revision misses · ${arena} Arena misses</small>`:''}
  ${pick.drills.map(t=>button('book-drill:'+t.id,`<span class="flex">${esc(t.title)}<small>${done(t)?'Completed · Practise again':data(t).opened?'Resume drill':'Practice question'} · ${t.min} min</small></span>${ic('chevron-right',16)}`,'linkrow')).join('')}
  </section>
@@ -158,7 +158,7 @@ function renderNotebook(entries,tag){
    node.dataset.loaded='1';
    const {x,e}=entries[i],r=e.result,isArena=e.kind==='Arena';
    const body=node.querySelector('div');
-   body.innerHTML=`<small>${isArena?'Arena · '+x.q.level:questionOrigin(x.q)} · ${codingTopics[x.q.skill]} · Latest ${x.score}/50</small>
+   body.innerHTML=`<small>${isArena?'Arena · '+x.q.level:questionOrigin(x.q)} · ${practiceTopics[x.q.skill]} · Latest ${x.score}/50</small>
     <div class="actions">${isArena?button('arena-question:'+x.id,'Retry in Arena','btn primary')+arenaButton():button('retry-question:'+x.id,'Retry with hidden tests','btn primary')+button('retry-history:'+x.id,'Score history','chip')}</div>
     ${isArena?arenaFeedback(x.q,r,e.code):mistakeReport(x.q,r,e.code)}
     <details><summary>Question and submitted C++</summary><p>${esc(x.q.prompt)}</p><pre>${esc(e.code)}</pre></details>

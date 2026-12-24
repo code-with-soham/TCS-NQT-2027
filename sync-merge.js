@@ -2,9 +2,9 @@
 // Local appearance, navigation and focus timer remain device specific.
 // Exam clocks live in coding.current and always travel with the drafts.
 function studySnapshot(s){
- const {version,exam,data,notes,mocks,arena={},weekly={},availability={},planLog={}}=s;
+ const {version,exam,data,notes,mocks,arena={},topicDays={},weekly={},availability={},planLog={}}=s;
  const {current=null,history=[],revisions={}}=s.coding||{};
- return JSON.parse(JSON.stringify({version,exam,data,notes,mocks,arena,weekly,availability,planLog,coding:{current,history,revisions}}))
+ return JSON.parse(JSON.stringify({version,exam,data,notes,mocks,arena,topicDays,weekly,availability,planLog,coding:{current,history,revisions}}))
 }
 function validSnapshot(snapshot){
  return snapshot&&valid({...defaults(),...snapshot})&&snapshot.coding&&
@@ -91,6 +91,7 @@ function mergeStudy(base,device,cloud,prefer=''){
  }));
  const merged=JSON.parse(JSON.stringify({
   arena,
+  topicDays:merge(base.topicDays||{},device.topicDays||{},cloud.topicDays||{},'Coding topics'),
   weekly:merge(base.weekly||{},device.weekly||{},cloud.weekly||{},'Weekly schedule'),
   availability:merge(base.availability||{},device.availability||{},cloud.availability||{},'Daily study time'),
   planLog:mergeForecasts(base.planLog,device.planLog,cloud.planLog),

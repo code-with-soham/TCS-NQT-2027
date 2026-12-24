@@ -4,6 +4,12 @@
 
 A 45-day coding-first study plan with C++17 practice, 90-minute fixed and adaptive mocks, hidden-case scoring, weak-topic analysis, and spaced revision.
 
+## Coding foundations
+
+From 24 December 2026 the first 14 study days each focus on one coding topic. Start with **Study first**, trace the example, then solve five original Arena problems. The lesson connects a technique to the TCS section in the supplied previous-year compilation. On GitHub Pages, select your local resource folder when prompted. No personal files are published.
+
+Use **Choose topic** to swap a later lesson into today. The order and existing Arena progress sync with your study record. Days off skip a slot. A short time budget keeps the remaining problems accessible under **More on this topic**. Timed mocks, past mistakes and unrelated exercises remain available separately. Mixed planning resumes after the track, with the final two days reserved for review.
+
 ## Study chat
 
 Open [Study chat](https://code-with-soham.github.io/TCS-NQT-2027/#coach) from Today or the Chat tab. Start with the local guide or select **Enable AI**. All modes read today’s current checklist, even if you were viewing another date. Morning, afternoon and evening are suggested groups in plan order. Chat does not change the schedule.

@@ -36,7 +36,7 @@ function mergeForecasts(base={},device={},cloud={}){
  return result
 }
 function catchupPolicy(d){
- if(d.archive||d.blocked||d.left<=2||d.full||d.run.some(t=>t.type===5))return {max:0,minutes:0};
+ if(d.topic||d.archive||d.blocked||d.left<=2||d.full||d.run.some(t=>t.type===5))return {max:0,minutes:0};
  if(d.graded)return {max:1,minutes:30};
  if(d.left<=7||d.policy.maintain)return {max:1,minutes:45};
  const rebuild=!d.metric||d.metric.score<70;
@@ -131,10 +131,11 @@ function buildStudyPlan(ranking,first=today(),options={}){
  const missing=schedule.slice(0,first).some(d=>!log[d.index]);
  const original=missing?baseStudyPlan([],0,{now:0,target:options.target??dayNo(state.exam),
   coding:{history:[]},items:[],metric:null}):null;
+ if(typeof applyFoundations==='function')applyFoundations(schedule,weekly);
  schedule.backlog=rescheduleMissed(schedule,first,ranking,log,original);
  if(options.arena!==false)planArena(schedule,first,ranking);
  for(const d of schedule.slice(first)){
-  if(!d.available||d.left<=0||d.run.length||d.blocked)continue;
+  if(d.topic||!d.available||d.left<=0||d.run.length||d.blocked)continue;
   const task=d.tasks.find(t=>t.type===0&&t.min===30)||d.tasks.find(t=>t.type===0);
   if(task)d.run.push(warmupStep(task,Math.min(29,d.budget)))
  }

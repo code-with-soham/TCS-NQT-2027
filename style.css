@@ -702,3 +702,10 @@ main:has(.coach-shell) .mock-banner{margin:0;border-radius:0}
  .coach-compose{padding-block:5px}
  .tutor-bar{padding-bottom:4px}
 }
+
+.problem-statement{white-space:pre-line}
+.topic-lesson{margin-block:12px}
+.topic-lesson pre{margin:0;padding:14px;border-radius:10px;background:var(--bg);white-space:pre;overflow:auto;font:14px/1.65 Consolas,monospace}
+.foundation details{min-width:0}
+.foundation summary{cursor:pointer;color:var(--accent);font-weight:600}
+.foundation .linkrow{width:100%}

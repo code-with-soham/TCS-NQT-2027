@@ -1,5 +1,6 @@
 'use strict';
 
+const practiceTopics={...codingTopics,arrays:'Arrays'};
 const arenaById=new Map(arenaBank.map(q=>[q.id,q]));
 const arenaLevels=['Easy','Medium','Hard'];
 const arenaTime=q=>({Easy:20,Medium:30,Hard:45})[q.level];
@@ -64,7 +65,7 @@ function planArena(schedule,first,ranking){
  const used=new Set();
  const lastUsed=new Map();
  for(const d of schedule.slice(first)){
-  if(d.left<=2||d.blocked||d.full||!d.budget||d.run.some(t=>t.type===5))continue;
+  if(d.topic||d.left<=2||d.blocked||d.full||!d.budget||d.run.some(t=>t.type===5))continue;
   const pinned=arenaBank.find(q=>arenaRecord(q)?.day===d.index);
   const space=d.budget-plannedMinutes(d);
   const swappable=d.run.filter(t=>!t.kind&&t.day===d.index&&!t.skill&&t.type!==5&&
@@ -84,7 +85,7 @@ function planArena(schedule,first,ranking){
    d.optional=d.tasks.filter(t=>!d.run.includes(t))
   }
   const step={kind:'arena',id:q.id,title:q.title,action:'arena-question:'+q.id,
-   min,complete:arenaScore(q)===50,detail:'Arena · '+codingTopics[q.skill]+' · '+q.level};
+   min,complete:arenaScore(q)===50,detail:'Arena · '+practiceTopics[q.skill]+' · '+q.level};
   const i=d.run.findIndex(t=>!t.kind&&!t.skill&&t.day===d.index);
   d.run.splice(i<0?d.run.length:i,0,step);
   used.add(q.id);lastUsed.set(q.skill,d.index)
@@ -100,7 +101,8 @@ function arenaStatus(q){
 const arenaFilters={topic:'',level:'',status:'',search:'',limit:20};
 function arenaPage(){
  const ranked=rankArena(topicRanking);
- const picks=arenaPicks(ranked);
+ const topic=studyPlan[today()].topic;
+ const picks=topic?topic.ids.map(id=>arenaById.get(id)).filter(q=>arenaScore(q)!==50).slice(0,3).map(q=>({q,reason:topic.name})):arenaPicks(ranked);
  const count=status=>arenaBank.filter(q=>arenaStatus(q)===status).length;
  const solved=count('Solved');
  const options=(name,placeholder,choices)=>`<select aria-label="${placeholder}" data-arena-filter="${name}">
@@ -108,18 +110,18 @@ function arenaPage(){
  const choices=xs=>Object.fromEntries(xs.map(x=>[x,x]));
  return heading('Coding Practice Arena',button('practice','Back to Practice','chip'))+`<div class="flow arena-page">
  <section class="card pad flow">
- <div class="between actions"><h2>${solved} / ${arenaBank.length} solved</h2>${notebookButton()}</div>
+ <div class="actions">${button('topics','14 coding lessons','chip')}</div><div class="between actions"><h2>${solved} / ${arenaBank.length} solved</h2>${notebookButton()}</div>
  <div class="track"><i style="width:${100*solved/arenaBank.length}%"></i></div>
  <p>${count('Retry')} to retry · ${count('Draft')} drafts · C++17 · Five hidden tests per question</p>
  ${picks.length?`<div><h3>Recommended for you</h3>
- <p>Based on your recent Arena scores, mock and revision results, and unfinished questions.</p></div>
+ <p>${topic?'Today’s topic · '+topic.name:'Based on your recent Arena scores, mock and revision results, and unfinished questions.'}</p></div>
  <div class="arena-picks">${picks.map(({q,reason})=>button('arena-question:'+q.id,`<small>${reason}</small><b>${q.title}</b>
- <span>${codingTopics[q.skill]}</span><span class="accent">${q.level} · ${arenaTime(q)} min ${ic('arrow-right',14)}</span>`,'arena-pick')).join('')}</div>`:'<h3>Every question passed. Try a timed mock.</h3>'}
+ <span>${practiceTopics[q.skill]}</span><span class="accent">${q.level} · ${arenaTime(q)} min ${ic('arrow-right',14)}</span>`,'arena-pick')).join('')}</div>`:topic?'<h3>All five topic questions passed.</h3>':'<h3>Every question passed. Try a timed mock.</h3>'}
  </section>
  <section class="card">
  <div class="pad flow"><div class="between"><h2>Question bank</h2>${button('arena-reset','Reset filters','chip')}</div>
  <div class="arena-filters"><input type="search" aria-label="Find a question" placeholder="Search questions…" data-arena-filter="search" value="${esc(arenaFilters.search)}">
- ${options('topic','All topics',codingTopics)}
+ ${options('topic','All topics',practiceTopics)}
  ${options('level','All levels',choices(arenaLevels))}
  ${options('status','All statuses',choices(['New','Draft','Retry','Solved']))}</div>
  <small id="arena-count"></small></div>
@@ -128,11 +130,11 @@ function arenaPage(){
 function arenaResults(){
  const f=arenaFilters;
  const matches=arenaBank.filter(q=>(!f.topic||q.skill===f.topic)&&(!f.level||q.level===f.level)&&
-  (!f.status||arenaStatus(q)===f.status)&&[q.title,q.prompt,codingTopics[q.skill]].join(' ').toLowerCase().includes(f.search.trim().toLowerCase()));
+  (!f.status||arenaStatus(q)===f.status)&&[q.title,q.prompt,practiceTopics[q.skill]].join(' ').toLowerCase().includes(f.search.trim().toLowerCase()));
  $('#arena-count').textContent=matches.length?'Showing '+Math.min(f.limit,matches.length)+' of '+matches.length:'No matching questions. Try another filter.';
  $('#arena-list').innerHTML=matches.slice(0,f.limit).map(q=>{
   const score=arenaScore(q);
-  return button('arena-question:'+q.id,`<span class="flex">${q.title}<small>${codingTopics[q.skill]} · ${q.level} · ${arenaTime(q)} min</small></span>
+  return button('arena-question:'+q.id,`<span class="flex">${q.title}<small>${practiceTopics[q.skill]} · ${q.level} · ${arenaTime(q)} min</small></span>
   <span class="small ${score===50?'green':score===null?'muted':'accent'}">${arenaStatus(q)}${score===null?'':' · '+score+'/50'}</span>${ic('chevron-right',16)}`,'linkrow')
  }).join('')+(matches.length>f.limit?' <div class="pad">'+button('arena-more','Show more questions')+'</div>':'')
 }
@@ -165,7 +167,7 @@ function openArena(id){
  if(studyPlan[today()].run.some(t=>t.id===id))rec.day=today();
  mockSave();
  const intro=`<div class="between actions" id="arena-editor" data-id="${id}">
- <span class="badge">${q.level} · ${codingTopics[q.skill]}</span>${arenaButton()}</div>
+ <span class="badge">${q.level} · ${foundationById.get(id)?.name||practiceTopics[q.skill]}</span>${arenaButton()}</div>
  ${taskTimer(arenaTime(q))}
  ${rec.history.length?`<small>Latest score · ${arenaScore(q)}/50</small>`:''}`;
  const previous=rec.history.at(-1);
@@ -218,7 +220,7 @@ async function gradeArena(){
   render();
   if(visible()){
    const score=questionScore(result);
-   const next=rankArena(topicRanking).find(row=>row.q.id!==id&&arenaScore(row.q)!==50);
+   const next=foundationById.has(id)?topicNext(id):rankArena(topicRanking).find(row=>row.q.id!==id&&arenaScore(row.q)!==50);
    modal('Arena result',`<div class="flow" id="arena-result">
     <div class="between"><h3>${q.title}</h3><h2 class="${score===50?'green':'accent'}">${score}/50</h2></div>
     <p>${score===50?'Solved · All five hidden tests passed.':score/10+' of 5 passed. This attempt is in your mistake notebook.'}</p>

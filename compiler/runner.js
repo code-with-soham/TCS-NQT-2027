@@ -19,7 +19,7 @@ function codingWorkspace(t,intro,notes,actions,exam=null){
  <section class="flow prompt" id="problem-pane" aria-label="Problem and submission" tabindex="0">
  ${intro}
  <div class="flow question"><h3>${exam?esc(exam.title):t.key?'Practice variant':'Problem'}</h3>
- <div>${esc(prompt)}</div>
+ <div class="problem-statement">${esc(prompt)}</div>
  <details class="sample-case" open><summary>Sample test case</summary>
  <div class="split"><div><small>Input</small><pre>${esc(sample)}</pre></div><div><small>Expected output</small><pre>${esc(output)}</pre></div></div></details></div>
  ${hint?`<details><summary>Hint</summary>${esc(hint)}</details>`:''}
