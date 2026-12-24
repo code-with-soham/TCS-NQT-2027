@@ -618,8 +618,20 @@ dialog:has(.workbench.expanded){width:100vw;height:100dvh;border-radius:0}
 .paper-trend small{font-size:10px}
 
 /* Study chat */
-.coach-shell{width:min(840px,100%);margin:22px auto 0;height:calc(100dvh - 125px);min-height:450px;display:grid;grid-template-rows:auto minmax(0,1fr) auto;grid-template-columns:minmax(0,1fr);overflow:hidden}
-.mock-banner+.coach-shell{height:calc(100dvh - 201px)}
+body:has(.coach-shell)>:is(header,footer){display:none}
+main.wrap:has(.coach-shell){display:flex;flex-direction:column;width:100%;height:100vh;height:100dvh;margin:0}
+main:has(.coach-shell) .mock-banner{margin:0;border-radius:0}
+.coach-shell{flex:1;width:100%;border:none;border-radius:0;min-height:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto;grid-template-columns:minmax(0,1fr);overflow:hidden}
+.coach-head,.coach-compose,#coach-log{padding-inline:clamp(18px,4vw,88px)}
+.coach-tools{flex:none}
+.coach-head .row{min-width:0}
+.coach-head small{display:block}
+@media(min-width:851px){
+ .coach-shell .coach-bubble{max-width:min(84%,100ch);font-size:16px}
+ .coach-shell .coach-compose{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:0 14px}
+ .coach-compose :is(form,small){grid-column:1/-1}
+ .coach-compose .tutor-bar{max-width:42vw}
+}
 .coach-head{padding:16px 20px;border-bottom:1px solid var(--line)}
 .coach-head h1{font-size:21px;letter-spacing:-.5px}
 .coach-logo,.coach-mark{display:grid;place-items:center;background:var(--tint);color:var(--accent);border-radius:12px;flex:none;width:42px;height:42px}
@@ -645,7 +657,7 @@ dialog:has(.workbench.expanded){width:100vw;height:100dvh;border-radius:0}
 }
 @media(max-width:960px) and (min-width:851px){nav a svg{display:none}}
 @media(max-width:850px){
- .coach-shell{margin-top:12px;height:calc(100dvh - 144px)}
+
  .coach-head{padding:10px 12px}
  .coach-head h1{font-size:18px}
  .coach-head small{display:block;font-size:12px}
@@ -675,3 +687,18 @@ dialog:has(.workbench.expanded){width:100vw;height:100dvh;border-radius:0}
 #coach-form{align-items:flex-end}
 #coach-form .btn{height:44px}
 @media(max-width:480px){.tutor-bar .chip{padding:6px 8px;font-size:12px}}
+
+@media(max-width:650px){
+ .coach-head,.coach-head .row{gap:4px}
+ .coach-head .cloud-button span{display:none}
+ .coach-head .icon{width:30px}
+ .coach-head h1{white-space:nowrap}
+ .coach-tools .chip{padding:6px 8px}
+ .coach-compose{padding-bottom:max(10px,env(safe-area-inset-bottom))}
+}
+@media(max-height:530px){
+ .coach-head{padding-block:4px}
+ .coach-head small,.coach-compose>small,.coach-prompts{display:none}
+ .coach-compose{padding-block:5px}
+ .tutor-bar{padding-bottom:4px}
+}

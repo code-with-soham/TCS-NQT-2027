@@ -119,9 +119,9 @@ function coachPage(){
  const prompts=['Today','Next step','Afternoon','Coding','Progress','My errors'];
  const summary=localDay()===today()?coachSummary(steps):'Outside the course dates';
  return `<section class="coach-shell card" aria-label="Study chat">
- <div class="coach-head between"><div class="row"><span class="coach-logo">${ic('chat',22)}</span>
+ <div class="coach-head between"><div class="row"><button class="icon" data-coach="today" title="Back to dashboard" aria-label="Back to dashboard">${ic('chevron-left',24)}</button>
  <div><h1>Study chat</h1><small>${fmt(new Date(),false)} · ${summary}</small></div></div>
- ${coachButton(['Clear','clear'])}</div>
+ <div class="row coach-tools">${hosted?cloudSync.menu():''}${icon('theme',state.theme==='dark'?'sun':'moon','Switch theme')}${coachButton(['Clear','clear'])}</div></div>
  <div id="coach-log" role="log" aria-label="Today’s conversation" aria-live="polite" tabindex="0">
  ${coachBubble(welcome)}${chatLog.map(coachBubble).join('')}${tutorJob?'<div class="tutor-wait" role="status">'+(tutorMode==='cloud'?'Waiting for Gemini…':'Preparing on-device reply…')+'</div>':''}</div>
  <div class="coach-compose"><div class="coach-prompts">${prompts.map(label=>coachButton([label,'ask:'+label])).join('')}</div>

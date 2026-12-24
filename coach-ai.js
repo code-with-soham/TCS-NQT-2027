@@ -144,7 +144,7 @@ function tutorMarkup(text){
  // Only create markup for code and emphasis. Never trust model HTML, links or actions.
  return text.split(/```/).map((part,i)=>i%2?
   '<pre><code>'+esc(part.replace(/^(?:cpp|c\+\+|text)?\r?\n/i,''))+'</code></pre>':
-  esc(part).replace(/`([^`\n]+)`/g,'<code>$1</code>').replace(/\*\*([^*\n]+)\*\*/g,'<strong>$1</strong>')).join('')
+  esc(part).replace(/^#{1,4} +(.+)$/gm,'<strong>$1</strong>').replace(/`([^`\n]+)`/g,'<code>$1</code>').replace(/\*\*([^*\n]+)\*\*/g,'<strong>$1</strong>')).join('')
 }
 async function askTutor(message){
  if(tutorJob)return;
