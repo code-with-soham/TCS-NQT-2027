@@ -169,6 +169,7 @@ function openArena(id){
  const intro=`<div class="between actions" id="arena-editor" data-id="${id}">
  <span class="badge">${q.level} · ${foundationById.get(id)?.name||practiceTopics[q.skill]}</span>${q.no?button('pyq','Previous-year list','chip'):arenaButton()}</div>
  ${q.no?`<small>${previousLabel(q)} · ${q.shift?'TCS 2026 Solutions':'Previous Year Coding Questions'} · Portal test format</small>`:''}
+ ${q.no?paperReviewNotice(q):''}
  ${taskTimer(arenaTime(q))}
  ${rec.history.length?`<small>Latest score · ${arenaScore(q)}/50</small>`:''}`;
  const previous=rec.history.at(-1);
@@ -227,6 +228,7 @@ async function gradeArena(){
    modal('Arena result',`<div class="flow" id="arena-result">
     <div class="between"><h3>${q.title}</h3><h2 class="${score===50?'green':'accent'}">${score}/50</h2></div>
     <p>${score===50?'Solved · All five hidden tests passed.':score/10+' of 5 passed. This attempt is in your mistake notebook.'}</p>
+    ${q.no?paperReviewNotice(q):''}
     ${arenaFeedback(q,result,code)}
     ${coachResultButton(id,rec.history.at(-1).submitted)}
     <div class="actions">${button('arena-question:'+id,score===50?'View solution':'Try again','btn primary')+(q.no?button('pyq','Previous-year list','chip'):arenaButton())+notebookButton()}</div>

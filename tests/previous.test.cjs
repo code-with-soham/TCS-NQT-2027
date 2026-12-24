@@ -47,3 +47,39 @@ test('PYQ stats separate first and latest results, ignoring drafts and regular e
  assert.equal(run('paperStats(lessonPapers(foundationTopics[0])).recovered'),1);
  assert.equal(run('paperStats(lessonPapers(foundationTopics[0])).attempted'),1);
 });
+
+function spacedBank(){
+ const run=bank();
+ run(fs.readFileSync(path.join(__dirname,'../compiler/spacing.js'),'utf8'));
+ run(`const iso=d=>d,dayNo=d=>Math.round((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-Date.UTC(2026,11,23))/86400000);
+ function questionScore(r){return r.verdicts.filter(v=>v==='Passed').length*10}
+ function submit(day,score,q=previousBank[0]){
+  (state.arena[q.id]??={history:[]}).history.push({submitted:+new Date(2026,11,23+day,12),
+   result:{verdicts:Array.from({length:5},(_,i)=>i<score?'Passed':'Failed')}})
+ }`);
+ return run
+}
+test('PYQs return on local days 1, 3 and 7, with early passes excluded from improvement',()=>{
+ const run=spacedBank();
+ run('submit(0,5,previousBank[1]);submit(0,0,arenaBank[0]);submit(0,4);submit(0,5)');
+ assert.equal(run('paperReviews(0).length'),1);
+ assert.equal(run('paperReviews(0)[0].schedule.ready'),false);
+ assert.equal(run('paperReviews(1)[0].schedule.ready'),true);
+ assert.equal(run('paperImprovement(paperReviews(1)).reviewed'),0);
+ run('submit(1,5);submit(1,5)');
+ assert.equal(run('paperReviews(2)[0].schedule.due'),3);
+ run('submit(3,5)');
+ assert.equal(run('paperReviews(4)[0].schedule.due'),7);
+ run('submit(7,5)');
+ assert.deepEqual({...run('paperImprovement(paperReviews(8))')},{due:0,mastered:1,reviews:3,passes:3,reviewed:1,before:4,after:5});
+ run('submit(9,0)');
+ assert.equal(run('paperReviews(10)[0].schedule.ready'),true);
+});
+test('late PYQ reviews shift future dates and another partial restarts tomorrow',()=>{
+ const run=spacedBank();
+ run('submit(0,0);submit(5,5)');
+ assert.equal(run('paperReviews(6)[0].schedule.due'),7);
+ run('submit(7,3);submit(7,5)');
+ assert.deepEqual([...run('paperReviews(7)[0].schedule.dates')],[8,10,14]);
+ assert.deepEqual({...run('paperImprovement(paperReviews(8))')},{due:1,mastered:0,reviews:2,passes:1,reviewed:1,before:0,after:3});
+});

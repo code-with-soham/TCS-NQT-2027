@@ -1060,6 +1060,61 @@ function paperStats(questions=previousBank){
 function lessonPapers(topic){
  return topic?topic.ids.map(id=>arenaById.get(id)).filter(q=>q.no):[]
 }
+// Derive the queue from synced submissions, including attempts made before this feature.
+function paperReview(q,now=localDay()){
+ const history=arenaRecord(q)?.history||[];
+ const miss=history.find(a=>questionScore(a.result)<50);
+ if(!miss)return null;
+ const schedule=reviewSchedule(history,now);
+ const visits=[...schedule.visits.values()];
+ return {q,schedule,mastered:schedule.round===reviewDays.length,
+  baseline:questionScore(miss.result)/10,latest:visits.length?visits.at(-1).score/10:null,
+  reviews:visits.length,passes:visits.filter(v=>v.score===50).length}
+}
+function paperReviews(now=localDay()){
+ return previousBank.map(q=>paperReview(q,now)).filter(Boolean)
+  .sort((a,b)=>(a.schedule.due??Infinity)-(b.schedule.due??Infinity)||a.q.no-b.q.no)
+}
+function paperImprovement(items){
+ const reviewed=items.filter(x=>x.latest!==null);
+ const sum=(list,key)=>list.reduce((n,x)=>n+x[key],0);
+ return {due:items.filter(x=>x.schedule.ready).length,mastered:items.filter(x=>x.mastered).length,
+  reviews:sum(items,'reviews'),passes:sum(items,'passes'),reviewed:reviewed.length,
+  before:sum(reviewed,'baseline'),after:sum(reviewed,'latest')}
+}
+function paperReviewRow(x){
+ const {q,baseline,latest,schedule}=x;
+ return `<div class="pyq-breakdown">
+ <div class="between actions"><b class="flex">${esc(q.title)}</b>
+ ${button('arena-question:'+q.id,schedule.ready?'Review now':'Practice',schedule.ready?'btn primary':'chip')}</div>
+ <small>First miss · ${baseline}/5 · ${latest===null?'Awaiting first review':'Latest review · '+latest+'/5'}</small>
+ ${scheduleDetails(x)}</div>`
+}
+function paperRevisionCard(compact=false){
+ const items=paperReviews();
+ if(compact&&!items.some(x=>!x.mastered))return '';
+ const s=paperImprovement(items);
+ const due=items.filter(x=>x.schedule.ready),other=items.filter(x=>!x.schedule.ready);
+ const delta=s.after-s.before;
+ const stats=`<div class="pyq-metrics">
+ <div><b>${s.due}</b><small>Due now</small></div>
+ <div><b>${s.mastered}/${items.length}</b><small>Mastered</small></div>
+ <div><b>${s.reviews?s.passes+'/'+s.reviews:'—'}</b><small>Reviews passed</small></div>
+ <div><b>${s.reviewed?(delta>0?'+':'')+delta:'—'}</b><small>Change in cases passed</small></div></div>
+ <p>${s.reviewed?`Across ${s.reviewed} reviewed PYQs, you went from ${s.before}/${5*s.reviewed} cases on the first miss to ${s.after}/${5*s.reviewed} on the latest scheduled review.`:'Your first scheduled review will show how many more test cases you pass.'}</p>`;
+ return `<section class="card pad flow pyq-revision">
+ <div class="between actions"><h2>Smart PYQ Revision</h2>${compact?button('pyq','All reviews','chip'):''}</div>
+ ${compact?`<small>${s.due} due · Separate from your daily five${!s.due?' · '+dueLabel(items[0]):''}</small>`:items.length?stats:''}
+ ${due.slice(0,2).map(paperReviewRow).join('')}
+ ${due.length>2?`<details><summary>${due.length-2} more due</summary>${due.slice(2).map(paperReviewRow).join('')}</details>`:''}
+ ${!compact&&other.length?`<details><summary>Upcoming and mastered · ${other.length}</summary>${other.map(paperReviewRow).join('')}</details>`:''}
+ ${compact?'':`<small>${reviewRules} Only scheduled PYQ reviews count toward improvement.</small>`}
+ </section>`
+}
+function paperReviewNotice(q){
+ const x=paperReview(q);
+ return x?`<div class="note">Smart PYQ Revision ${scheduleDetails(x)}</div>`:''
+}
 function paperReport(){
  const s=paperStats();
  const topic=studyPlan[today()].topic;
@@ -1111,6 +1166,7 @@ function previousPage(){
  <p>40 entries from Previous Year Coding Questions.pdf and 6 shift questions from TCS 2026 Solutions.pdf. Statements are restated for C++17. The input formats, edge cases and five hidden tests are for this portal. Year labels appear only where supplied.</p>
  ${focus.length?`<div class="actions"><b>Daily five · ${esc(lesson.name)}</b>${focus.map(q=>button('arena-question:'+q.id,esc(q.title)+' · '+arenaStatus(q),'chip')).join('')}</div>`:''}
  </section>
+ ${paperRevisionCard()}
  ${paperReport()}
  <div class="actions"><label class="flex">Find a question<input id="pyq-search" type="search" placeholder="Topic, title, Q number or year" value="${esc(search)}"></label>
  <label>Progress<select id="pyq-status">${['All','New','Draft','Retry','Solved'].map(x=>`<option ${filter===x?'selected':''}>${x}</option>`).join('')}</select></label></div>

@@ -149,3 +149,9 @@ GitHub Pages serves the root of the `main` branch. No build step is needed. See 
 
 
 Deploy the entire `sync-api/` folder as the separate Vercel project. Both functions use the same access check. Set GEMINI_API_KEY as a sensitive production variable on that project and redeploy. The chat endpoint calls Google directly. Never put a provider key in GitHub Pages. The sync endpoint uses a private Blob store. The server validates a bearer credential against the production-only `NQT_LOGIN_DIGEST` setting and stores an encrypted snapshot with conditional writes. Browser sessions and the personal code are excluded from study backups. JSON backups contain the study data in plain text. Keep them private.
+
+### Smart PYQ Revision
+
+A graded PYQ below 5/5 schedules reviews on local calendar days 1, 3 and 7 after the miss. Today shows due questions separately from the daily five. Pass all five when due to advance. Early passes leave the date unchanged, a late pass shifts later dates and any miss restarts the sequence. Three scheduled passes mark a question mastered.
+
+Progress compares the first miss with the latest scheduled review for each reviewed PYQ. Same-day practice passes do not replace a failed review. The queue and report rebuild from existing synced Arena history.

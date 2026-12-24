@@ -57,6 +57,11 @@ function coachCheckStep(s,d,steps,then){
 }
 function coachAnswer(message){
  const req=coachParse(message),ctx=chatContext,d=studyPlan[today()],steps=coachSteps(d);
+ if(/\b(?:pyqs?|previous[- ]year)\b/i.test(message)&&/revis|review|due|improv/i.test(message)){
+  const items=paperReviews(),s=paperImprovement(items);
+  const first=items.find(x=>!x.mastered);
+  return coachReply(`PYQ revision · ${s.due} due, ${s.mastered} mastered. ${first?first.q.title+' · '+dueLabel(first)+'. ':''}${s.reviewed?'First misses to latest scheduled reviews · '+s.before+' → '+s.after+' cases passed out of '+5*s.reviewed+'.':'A missed PYQ returns after 1, 3 and 7 days.'}`,[['Smart PYQ Revision','pyq']])
+ }
  if(/\b(?:pyqs?|previous[- ]year)\b/i.test(message)&&/progress|performance|accuracy|results|solved|score/i.test(message)){
   const p=paperStats();
   return coachReply(p.attempted?`PYQs · ${p.solved}/${p.total} solved. ${p.firstPass} on the first try, ${p.recovered} recovered. Latest hidden tests · ${p.passed}/${p.cases} passed (${p.accuracy}%).`:'Submit a previous-year question to start tracking your score.',[['PYQ performance','pyq']])

@@ -57,6 +57,7 @@ function tutorSnapshot(){
   readiness:m?{score:m.score,provisional:m.provisional,mocks:m.n,accuracy:Math.round(m.accuracy),
    speed:Math.round(m.speed),revision:m.revision===null?null:Math.round(m.revision),due:m.due}:null,
   weakest:topicRanking.filter(x=>x.rate!==null).slice(0,3).map(({title,rate,issue})=>({title,rate,issue})),
+  pyqRevision:typeof paperReviews==='function'?paperImprovement(paperReviews()):undefined,
   previousYear:typeof paperStats==='function'?paperStats():undefined,
   casesToday:{passed:todayRows.reduce((n,e)=>n+e.passed,0),total:todayRows.length*5},
   selectedExercise:stepProblem(steps.find(s=>s.key===chatContext.step)),
