@@ -658,3 +658,20 @@ dialog:has(.workbench.expanded){width:100vw;height:100dvh;border-radius:0}
  .coach-compose .btn{padding:8px 12px}
 }
 @media(max-width:380px){nav a{font-size:10px}}
+
+.tutor-bar{display:flex;gap:7px;align-items:center;padding-bottom:9px;min-width:0}
+.tutor-bar .chip{flex:none;white-space:nowrap}
+.tutor-bar [data-coach=remove]{flex:0 1 auto;display:flex;min-width:0}
+.tutor-bar [data-coach=remove] span{overflow:hidden;text-overflow:ellipsis;min-width:0}
+.tutor-bar [data-coach=stop]{margin-left:auto}
+.tutor-options p{font-size:14px;line-height:1.5;margin:6px 0 12px}
+.tutor-options h3{margin:0}
+#source-list{display:block;width:100%;margin-top:6px}
+#source-preview,.coach-bubble pre{white-space:pre;overflow:auto;max-height:36dvh;background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:12px;font:14px/1.55 Consolas,monospace}
+.coach-bubble small{display:block;font-size:12px;color:var(--accent);margin-bottom:4px}
+.coach-bubble{min-width:0}
+.tutor-wait{margin-top:12px;color:var(--accent);font-size:14px}
+#coach-input{min-height:42px;max-height:min(24dvh,200px);resize:none;line-height:1.35}
+#coach-form{align-items:flex-end}
+#coach-form .btn{height:44px}
+@media(max-width:480px){.tutor-bar .chip{padding:6px 8px;font-size:12px}}

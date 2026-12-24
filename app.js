@@ -67,6 +67,7 @@ const get=id=>studyTasks.find(t=>t.id===id);
 const flagged=()=>studyTasks.filter(t=>data(t).review);
 const tabs={today:['layout-dashboard','Today'],coach:['chat','Chat'],plan:['calendar-days','Roadmap'],practice:['code-xml','Practice'],resources:['folder-open','Resources'],progress:['chart-no-axes-column','Progress']};
 function render(){
+ if(view!=='coach'||state.coding?.current)stopTutor();
  updateStudyPlan();
  if(view==='today'&&(state.lastDay!==day||state.lastDate!==iso(new Date()))){
   state.lastDay=day;state.lastDate=iso(new Date());save()

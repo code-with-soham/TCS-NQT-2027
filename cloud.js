@@ -240,8 +240,9 @@ const cloudSync=(()=>{
   clearTimeout(timer);session=null;baseline=null;tag=null;last=0;conflict=null;waiting=false;
   localStorage.removeItem(linkKey);sessionStorage.removeItem(linkKey);
   localStorage.removeItem(cacheKey);
-  if(clear){localStorage.removeItem(storageKey);location.reload();return}
-  $('dialog').close();paint('Sign in','');toast('Signed out. Your local copy is still here.')
+  resetTutor();
+  if(clear){localStorage.removeItem(chatStorage);localStorage.removeItem(storageKey);location.reload();return}
+  $('dialog').close();if(view==='coach')render();paint('Sign in','');toast('Signed out. Your local copy is still here.')
  }
  async function init(){
   if(!hosted)return;
@@ -288,5 +289,19 @@ const cloudSync=(()=>{
   });
   if(session)await run()
  }
- return {menu,paint,init,changed}
+ async function askTutor(payload,signal){
+  const current=session;
+  if(!current||blocked)throw Error('Sign in again or reload the planner before using cloud AI.');
+  const r=await fetch(new URL('chat',url),{method:'POST',cache:'no-store',credentials:'omit',redirect:'error',signal,
+   headers:{Authorization:'Bearer '+current.auth,'Content-Type':'application/json'},body:JSON.stringify(payload)});
+  const data=await r.json().catch(()=>({}));
+  if(session!==current||r.status===401)throw Error('Sign in again to use cloud AI.');
+  if(!r.ok||typeof data.reply!=='string'||!data.reply.trim()){
+   const messages={credits:'The AI credit limit was reached.',verification:'Vercel denied model access. Check AI Gateway account verification.',
+    busy:'AI is busy. Please retry shortly.',configuration:'AI Gateway authentication is unavailable.'};
+   throw Error(messages[data.error]||'Cloud AI is unavailable right now.')
+  }
+  return data.reply+(data.truncated?'\n\nReply cut short. Ask me to continue.':'')
+ }
+ return {menu,paint,init,changed,open,askTutor,signedIn:()=>!!session&&!blocked}
 })();

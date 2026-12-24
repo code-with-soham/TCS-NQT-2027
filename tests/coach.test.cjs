@@ -10,7 +10,7 @@ function load(){
   state:{coding:{history:[]}},esc:t=>String(t).replaceAll('<','&lt;'),ic:()=>'',setTimeout,clearTimeout
  });
  const run=code=>vm.runInContext(code,ctx);
- for(const name of ['compiler/debug','compiler/runner','coach-answers','coach']){
+ for(const name of ['compiler/debug','compiler/runner','coach-answers','coach-ai','coach']){
   run(fs.readFileSync(path.join(__dirname,'..',name+'.js'),'utf8'))
  }
  return {ctx,run}
@@ -85,4 +85,27 @@ test('chat keeps the most recent matching result in focus and escapes user marku
  assert.match(ask('how do i fix it').text,/Bus seats/);
  assert.match(ask('case 5').text,/final window/);
  assert.doesNotMatch(ctx.coachBubble({user:true,text:'<script>',actions:[]}),/<script>/)
+});
+
+test('AI shares fresh progress and failed case evidence without notes, code or hidden values',()=>{
+ const {ctx,run}=load();
+ const q={id:'x',title:'Compare',tests:[['secret input','secret output','Check 64-bit values']]};
+ ctx.arenaById.set(q.id,q);
+ ctx.state.arena={x:{history:[{submitted:123,code:'source code',result:{verdicts:['Wrong answer','Passed','Passed','Passed','Passed']}}]}};
+ ctx.studyPlan=[{run:[{id:'1',title:'Strings',type:0,min:30,note:'secret note'}],left:14}];
+ ctx.iso=()=> '2026-12-23';ctx.categories=['Coding'];ctx.topicRanking=[];
+ run("chatContext={attempt:'x@123'}; chatDay=iso()");
+ const s=ctx.tutorSnapshot(),info=JSON.parse(s);
+ assert.doesNotMatch(s,/secret|source code/);
+ assert.equal(info.discussing.errors[0].hint,'Check 64-bit values');
+ assert.equal(info.casesToday.passed,4);
+ assert.equal(info.steps[0].done,false);
+ ctx.studyPlan[0].run[0].complete=true;
+ assert.equal(JSON.parse(ctx.tutorSnapshot()).steps[0].done,true);
+});
+test('model output cannot create scripts or checklist controls',()=>{
+ const {ctx}=load();
+ const html=ctx.tutorMarkup('<button data-coach="done:1">hi</button>\n```cpp\n<script>\n```');
+ assert.doesNotMatch(html,/<button|<script/);
+ assert.match(html,/<pre><code>&lt;script>/)
 });

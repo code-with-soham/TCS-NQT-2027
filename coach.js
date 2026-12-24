@@ -8,7 +8,7 @@ function coachResultButton(id,stamp){
 function coachLoad(){
  const stamp=iso(new Date());
  if(chatDay===stamp)return;
- chatDay=stamp;chatDraft='';chatLog=[];chatContext={};
+ resetTutor();chatDay=stamp;chatDraft='';chatLog=[];chatContext={};
  try{
   const saved=JSON.parse(localStorage.getItem(chatStorage));
   if(saved?.date===stamp&&Array.isArray(saved.log)){
@@ -99,7 +99,7 @@ function coachBubble(m){
  const user=m.user===true;
  return `<div class="coach-turn${user?' from-user':''}">
  ${user?'':`<span class="coach-mark">${ic('chat',17)}</span>`}
- <div class="coach-bubble"><div>${esc(m.text)}</div>${m.actions.length?`<div class="actions">${m.actions.map((a,i)=>coachButton(a,i===0)).join('')}</div>`:''}</div></div>`
+ <div class="coach-bubble"><div>${m.ai?'<small>'+(m.ai==='cloud'?'Cloud AI':'On-device AI')+'</small>'+tutorMarkup(m.text):esc(m.text)}</div>${m.file?'<small>C++ · '+esc(m.file)+'</small>':''}${m.actions.length?`<div class="actions">${m.actions.map((a,i)=>coachButton(a,i===0)).join('')}</div>`:''}</div></div>`
 }
 const coachSignature=steps=>steps.map(s=>s.key+Number(s.done)).join('|');
 function coachPage(){
@@ -123,21 +123,34 @@ function coachPage(){
  <div><h1>Study chat</h1><small>${fmt(new Date(),false)} · ${summary}</small></div></div>
  ${coachButton(['Clear','clear'])}</div>
  <div id="coach-log" role="log" aria-label="Today’s conversation" aria-live="polite" tabindex="0">
- ${coachBubble(welcome)}${chatLog.map(coachBubble).join('')}</div>
+ ${coachBubble(welcome)}${chatLog.map(coachBubble).join('')}${tutorJob?'<div class="tutor-wait" role="status">'+(tutorMode==='cloud'?'Waiting for cloud AI…':'Preparing on-device reply…')+'</div>':''}</div>
  <div class="coach-compose"><div class="coach-prompts">${prompts.map(label=>coachButton([label,'ask:'+label])).join('')}</div>
- <form id="coach-form"><input id="coach-input" aria-label="Ask about your studies" placeholder="Ask or type “Step 3 done”" autocomplete="off" maxlength="500" value="${esc(chatDraft)}">
- <button class="btn primary" aria-label="Send message" type="submit">${ic('arrow-right',20)}</button></form>
- <small>Rule-based coach · Today’s chat stays in this browser.</small></div></section>`
+ ${tutorControls()}
+ <form id="coach-form"><textarea rows="1" id="coach-input" aria-label="Ask about your studies" placeholder="${tutorMode&&!state.coding?.current?'Ask a question or paste C++…':'Ask or type “Step 3 done”'}" autocomplete="off" maxlength="12000" ${tutorJob?'disabled':''}>${esc(chatDraft)}</textarea>
+ <button class="btn primary" aria-label="Send message" type="submit" ${tutorJob?'disabled':''}>${ic('arrow-right',20)}</button></form>
+ <small>${tutorMode==='cloud'?'Cloud AI · Messages, progress and attachments shared · Uses credits':tutorMode?'On-device AI · Check suggestions in the compiler':'Today’s chat stays in this browser'} · Shift + Enter for a new line</small></div></section>`
 }
 function mountCoach(){
  const log=$('#coach-log'),input=$('#coach-input');
  const last=log.lastElementChild;
  log.scrollTop=last&&last.offsetHeight>log.clientHeight?last.offsetTop-log.offsetTop-12:log.scrollHeight;
- input.oninput=()=>chatDraft=input.value;
+ const fit=()=>{input.style.height='auto';input.style.height=input.scrollHeight+2+'px'};
+ fit();input.oninput=()=>{chatDraft=input.value;fit()};
+ input.onkeydown=e=>{
+  if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){
+   e.preventDefault();$('#coach-form').requestSubmit()
+  }
+ };
  $('#coach-form').onsubmit=e=>{
   e.preventDefault();
   const value=input.value.trim();if(!value)return;
-  chatDraft='';coachSend(value);$('#coach-input').focus({preventScroll:true})
+  if(tutorJob)return;
+  coachLoad();chatDraft='';
+  if(tutorMode&&coachParse(value).kind!=='done'){
+   if(state.coding?.current){chatDraft=value;coachSend('',coachBlocked());return}
+   askTutor(value);return
+  }
+  coachSend(value);$('#coach-input').focus({preventScroll:true})
  }
 }
 function coachSend(message,reply){
@@ -156,6 +169,7 @@ function coachSend(message,reply){
 }
 function coachDiscussKey(key,mode){
  if(state.coding?.current)return coachSend('',coachBlocked());
+ if(tutorFile?.key!==key)resetTutor(tutorMode);
  const row=coachAttempts(state).find(e=>e.key===key);
  if(!row)return coachSend('',coachReply('That result is no longer in your saved history. Ask for your latest results.'));
  const caseNo=chatContext.attempt===key&&mode==='fix'?chatContext.caseNo:null;
@@ -165,7 +179,7 @@ document.addEventListener('click',e=>{
  const action=e.target.closest('[data-act]')?.dataset.act;
  if(action==='coach'){navigate('coach');return}
  if(action==='coach-run'&&latestCoachRun){
-  coachLoad();coachSend('Explain this run',coachRunReply(latestCoachRun,''));return
+  coachLoad();resetTutor(tutorMode);coachSend('Explain this run',coachRunReply(latestCoachRun,''));return
  }
  if(action?.startsWith('coach-result:')){
   coachLoad();coachDiscussKey(action.slice('coach-result:'.length),'why');return
@@ -175,10 +189,11 @@ document.addEventListener('click',e=>{
  if(chatDay!==iso(new Date())){refreshCalendar();render();return}
  const [cmd,value]=control.dataset.coach.split(':');
  const d=studyPlan[today()],steps=coachSteps(d),s=steps.find(x=>x.key===value);
+ if(tutorControl(cmd))return;
  if(cmd==='ask')return coachSend(value);
  if(cmd==='clear'){
   if(confirm('Clear today’s chat on this device? Your study results and drafts will stay saved.')){
-   chatLog=[];chatContext={};chatDraft='';render()
+   resetTutor();chatLog=[];chatContext={};chatDraft='';render()
   }
   return
  }

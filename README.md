@@ -6,15 +6,18 @@ A 45-day coding-first study plan with C++17 practice, 90-minute fixed and adapti
 
 ## Study chat
 
-Open [Study chat](https://code-with-soham.github.io/TCS-NQT-2027/#coach) from Today or the Chat tab. This is a rule-based helper running in the browser. It reads today’s current checklist, even if you were viewing another date. Morning, afternoon and evening are suggested groups in plan order. Chat does not change the schedule.
+Open [Study chat](https://code-with-soham.github.io/TCS-NQT-2027/#coach) from Today or the Chat tab. Start with the local guide or select **Enable AI**. All modes read today’s current checklist, even if you were viewing another date. Morning, afternoon and evening are suggested groups in plan order. Chat does not change the schedule.
 
-- Ask “What do I do today?”, “Afternoon”, “Coding”, “Step two” or “Next step”.
+- **Cloud AI** uses the existing sync sign-in. Select **Enable AI → Enable cloud AI** after signing in. It sends your message, a summary of the day, relevant exercises, recent grading feedback, up to four recent AI exchanges and any attached code through Vercel AI Gateway to GPT-4.1 mini. The service uses Gateway credits and may require account verification. Avoid sending secrets. Cloud chat requests are separate from encrypted progress sync.
+- **On-device AI** appears in browsers that support the built-in language model. The first message may trigger a large download. Start with a short question in English.
+- Try “I only have 30 minutes. Which of today’s remaining steps should I focus on given my mistakes?” or “Walk me through step 3 without giving away the solution.” Use **Attach C++** to preview a saved submission or draft, or paste a snippet with Shift + Enter for new lines. An attachment is a copy. Remove it with × or reattach after editing. Check AI suggestions with the compiler. AI pauses during a timed attempt.
+- The quick buttons and explicit completion commands use local rules in every mode. Ask “What do I do today?”, “Afternoon”, “Coding”, “Step two” or “Next step”.
 - Use “Step 3 done” for a manual task, or “Done” for the step you just opened. **Undo check** reverses the latest manual check. Mocks, Arena problems and revision require real submissions under their usual scoring rules.
 - Ask “What did I complete?”, “My progress”, “My weak topics” or “My errors today”.
 - Select **Discuss in chat** on a graded result, or ask “Why did only 4/5 pass?” Follow up with “Why case 5?”, “How do I fix it?” or “Show example”. The coach uses saved verdicts, problem hints and code checks. New results store a category per case. Older results may have only a combined category. The exact logic error may need a separate example to reproduce. Hidden inputs and outputs stay out of chat.
 - A failed practice run also offers **Discuss this run**. The latest run summary is available until reload. Score discussions pause during a timed exam.
 
-The last 50 messages for the day are stored on this browser only. Clear the chat at any time without changing your study record. Checklist changes and graded results still use the existing browser save, backups and optional cloud sync. No chatbot account or API key is needed.
+This browser saves up to 50 messages for the day, including pasted text. Chat history is excluded from planner backups and sync. Attachment copies and AI follow-up context stay in memory and reset on mode change, reload or a new day. Clear the chat at any time without changing your study record. Checklist changes and graded results still use the existing browser save, backups and optional cloud sync. You can always use the local guide offline without an account.
 
 ## Full exam simulator
 
@@ -133,4 +136,4 @@ Open `index.html` in a recent Chromium browser. For direct file links, keep the 
 GitHub Pages serves the root of the `main` branch. No build step is needed. See [compiler notes](compiler/README.md) for technical details and third-party licenses. Font and icon licenses are in `assets`.
 
 
-The sync API deploys separately from `sync-api/` as a Vercel Node function with a private Blob store. The server validates a bearer credential against the production-only `NQT_LOGIN_DIGEST` setting and stores an encrypted snapshot with conditional writes. Browser sessions and the personal code are excluded from study backups. JSON backups contain the study data in plain text. Keep them private.
+Deploy the entire `sync-api/` folder as the separate Vercel project. Both functions use the same access check. The chat endpoint uses Vercel OIDC to call the Gateway. Never put a provider key in GitHub Pages. The sync endpoint uses a private Blob store. The server validates a bearer credential against the production-only `NQT_LOGIN_DIGEST` setting and stores an encrypted snapshot with conditional writes. Browser sessions and the personal code are excluded from study backups. JSON backups contain the study data in plain text. Keep them private.
