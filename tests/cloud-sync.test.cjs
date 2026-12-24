@@ -261,3 +261,18 @@ test('weak private download tags migrate only via verified metadata and a strong
  const stale=await route({op:'write',box,tag:weak},{head});
  assert.equal(stale.res.code,409);assert.equal(stale.writes.length,0)
 });
+
+test('encrypted backup verification reads only and detects lost or changed values',async()=>{
+ const {run,ctx,calls,listeners}=await client({first:'safe',extra:'new'});
+ const out={};
+ ctx.$=s=>s==='#verify-cloud-result'?out:null;
+ ctx.respond=()=>remote('V',{first:'safe',extra:'new'});
+ const check=async value=>{
+  listeners.change({target:{id:'verify-cloud-file',files:[{size:100,text:async()=>JSON.stringify(copy({first:value}))}]}});
+  await new Promise(resolve=>setImmediate(resolve));return out.textContent
+ };
+ assert.match(await check('safe'),/All backed-up values/);
+ assert.match(await check('different'),/changed or are missing/);
+ assert.deepEqual(calls.map(x=>x.op),['read','read']);
+ assert.ok(run('containsStudy([0,1,2,3],[1,3])&&!containsStudy([0,1,2,3],[1,1])'));
+});

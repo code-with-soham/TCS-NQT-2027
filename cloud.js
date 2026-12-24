@@ -104,6 +104,10 @@ const cloudSync=(()=>{
      <div class="actions">${button('cloud-local','Keep this device')+button('cloud-remote','Keep cloud','btn primary')}</div></div>`:
     `<p>Changes save here first, then sync automatically. Keep this page open until it says Synced before switching devices.</p>
     <button class="btn primary" data-act="sync-now" data-cloud-control>Sync now</button>`}
+    <details><summary>Verify encrypted cloud backup</summary>
+     <small>Compare a Vercel .enc backup with this browser and a fresh cloud read. The file stays on this device. This check never restores or writes progress.</small>
+     <input type="file" id="verify-cloud-file" aria-label="Encrypted cloud backup" accept=".enc">
+     <p role="status" id="verify-cloud-result"></p></details>
     <p>Study files, theme and focus timer stay on this device. Mock timers travel with your attempts.</p>
     <label class="row"><input type="checkbox" id="clear-local">Clear this browser’s progress on sign-out</label>
     <button class="btn" data-act="cloud-out" data-cloud-control>Sign out</button>
@@ -293,12 +297,33 @@ const cloudSync=(()=>{
   if(clear){localStorage.removeItem(chatStorage);localStorage.removeItem(storageKey);location.reload();return}
   $('dialog').close();if(view==='coach')render();paint('Sign in','');toast('Signed out. Your local copy is still here.')
  }
+ async function verifyBackup(file){
+  const output=$('#verify-cloud-result'),s=session;
+  if(!file||!output||!s||blocked)return;
+  output.textContent='Checking backup…';
+  try{
+   if(!file.size||file.size>4100000)throw Error();
+   const before=await unseal(await file.text(),s);
+   if(session!==s||blocked)return;
+   const remote=await request(s,'read',null);
+   if(!remote.box)throw Error();
+   const current=await unseal(remote.box,s);
+   if(session!==s||blocked)return;
+   const local=snapshot();
+   output.textContent=(same(current,local)?'Cloud and browser match. ':'Cloud and browser differ. ')+
+    (containsStudy(current,before)&&containsStudy(local,before)?
+     'All backed-up values are present in both copies.':'Some backup values have changed or are missing. Keep the backup for comparison.')
+  }catch{output.textContent='Could not verify this backup. No changes were made.'}
+ }
  async function init(){
   if(!hosted)return;
   try{
    session=JSON.parse(localStorage.getItem(linkKey)||sessionStorage.getItem(linkKey)||'null');
    if(session)observed=JSON.stringify(snapshot());
   }catch{paint('Sign in','Could not read the login on this device.')}
+  document.addEventListener('change',e=>{
+   if(e.target.id==='verify-cloud-file')verifyBackup(e.target.files[0])
+  });
   document.addEventListener('submit',e=>{
    if(e.target.id!=='cloud-login')return;
    e.preventDefault();

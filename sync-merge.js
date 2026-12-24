@@ -17,6 +17,18 @@ function sameStudy(a,b){
  const keys=Object.keys(a);
  return keys.length===Object.keys(b).length&&keys.every(k=>Object.hasOwn(b,k)&&sameStudy(a[k],b[k]))
 }
+// Read-only backup verification. Allow additions, preserving duplicate
+// entries and relative order in histories. Changed values fail the check.
+function containsStudy(current,before){
+ if(current===before)return true;
+ if(!current||!before||typeof current!=='object'||typeof before!=='object'||Array.isArray(current)!==Array.isArray(before))return false;
+ if(Array.isArray(before)){
+  let i=0;
+  for(const value of current)if(i<before.length&&containsStudy(value,before[i]))i++;
+  return i===before.length
+ }
+ return Object.keys(before).every(k=>Object.hasOwn(current,k)&&containsStudy(current[k],before[k]))
+}
 function mergeStudy(base,device,cloud,prefer=''){
  const conflicts=new Set();
  const equal=sameStudy;
