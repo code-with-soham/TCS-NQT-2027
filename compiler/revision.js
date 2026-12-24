@@ -16,6 +16,7 @@ function validRevisions(c,isDraft,isResult){
 function revisionItems(coding=state.coding){
  const byId=new Map();
  for(const a of [...(coding?.history||[])].reverse()){
+  if(a.mode==='pyq')continue;
   a.results.forEach((result,j)=>{
    const id=questionId(a,j);
    if(!byId.has(id)){

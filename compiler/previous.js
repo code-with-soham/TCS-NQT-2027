@@ -1061,8 +1061,86 @@ function lessonPapers(topic){
  return topic?topic.ids.map(id=>arenaById.get(id)).filter(q=>q.no):[]
 }
 // Derive the queue from synced submissions, including attempts made before this feature.
+
+// Keep the timed results in the shared, synced attempt log. Only PYQ mocks
+// contribute to this scorecard. Practice evidence is used for selection only.
+function paperMocks(){
+ return (state.coding?.history||[]).filter(a=>a.mode==='pyq')
+}
+function paperMockSelection(){
+ const events=analyzeCoding(state.coding).flatMap(row=>row.events);
+ for(const [id,record] of Object.entries(state.arena||{})){
+  for(const e of record.history)events.push({id,submitted:e.submitted,score:questionScore(e.result)})
+ }
+ for(const a of paperMocks())a.ids.forEach((id,i)=>events.push({id,submitted:a.submitted,score:questionScore(a.results[i])}));
+ events.sort((a,b)=>a.submitted-b.submitted);
+ const skills=new Set(['arrays','strings',...previousBank.map(q=>q.skill)]);
+ // Dynamic programming is an optional bank topic outside the core study plan.
+ skills.delete('dp');
+ const rows=[...skills].map(skill=>{
+  const history=events.filter(e=>(arenaById.get(e.id)||revisionQuestion(e.id))?.skill===skill);
+  const recent=history.slice(-5),n=recent.length;
+  const rate=n?Math.round(recent.reduce((v,e,i)=>v+2*e.score*(i+1),0)/(n*(n+1)/2)):null;
+  const pool=previousBank.filter(q=>q.skill===skill);
+  const last=q=>history.findLast(e=>e.id===q.id)?.submitted||0;
+  const distance=q=>Math.abs(arenaLevels.indexOf(q.level)-arenaLevels.indexOf(levelFor(rate)));
+  pool.sort((a,b)=>last(a)-last(b)||distance(a)-distance(b)||a.no-b.no);
+  return {rate,id:pool[0].id,last:recent.at(-1)?.submitted||0}
+ });
+ // Assess an unseen topic before repeating a perfect one.
+ rows.sort((a,b)=>(a.rate??100)-(b.rate??100)||a.last-b.last);
+ const picks=rows.slice(0,2);
+ return {mode:'pyq',ids:picks.map(r=>r.id),rates:picks.map(r=>r.rate)}
+}
+function openPaperMock(){
+ state.coding??={current:null,history:[]};
+ if(state.coding.current)return openCoding();
+ const pick=paperMockSelection();
+ modal('Adaptive PYQ mock',`<div class="flow">
+ <b>2 previous-year questions · C++17 · 90 minutes</b>
+ <div class="adaptive-preview flow">${pick.ids.map((id,i)=>{
+  const q=arenaById.get(id);
+  return `<div class="between"><b>${practiceTopics[q.skill]}</b><span>${pick.rates[i]===null?'New':pick.rates[i]+'%'} · ${q.level}</span></div>`
+ }).join('')}</div>
+ <p>Your last five graded results per topic set the ranking. Recent scores count more. We choose the lowest scores first, using new topics before perfect scores. We favor unseen questions from your PDFs and skip optional DP.</p>
+ <p>Each question has five hidden tests worth 10 points each. Closing the editor keeps the clock running. At zero, both drafts lock. Grading resumes when you return.</p>
+ <small>Scores are separate from readiness. Misses enter Smart PYQ Revision.</small>
+ ${button('begin-pyq','Start 90-minute PYQ mock','btn primary')}</div>`);
+ $('#panel [data-act="begin-pyq"]').onclick=()=>{
+  if(JSON.stringify(pick)!==JSON.stringify(paperMockSelection()))return openPaperMock();
+  startCoding(pick)
+ }
+}
+function paperMockCard(){
+ const list=paperMocks(),n=list.length,active=state.coding?.current;
+ const scores=list.map(examScore);
+ const topics=new Map();
+ let solved=0;
+ for(const a of list)a.results.forEach((r,i)=>{
+  const name=practiceTopics[mockQuestion(a,i).skill];
+  const row=topics.get(name)||{cases:0,count:0};
+  row.cases+=questionScore(r)/10;row.count++;
+  if(questionScore(r)===50)solved++;
+  topics.set(name,row)
+ });
+ const metric=(v,k)=>`<div><b>${v}</b><small>${k}</small></div>`;
+ return `<section class="card pad flow pyq-mocks">
+ <div class="between actions"><h2>Adaptive PYQ mock</h2>${button('pyq-mock',active?(active.mode==='pyq'?'Resume PYQ mock':'Resume active test'):'Preview mock','btn primary')}</div>
+ <small>2 previous-year questions · 90 minutes · 10 hidden tests · Separate from readiness</small>
+ ${n?`<div class="pyq-metrics">${metric(n,'Attempts')+metric(scores[0]+'/100','Latest')+metric(Math.round(scores.reduce((s,v)=>s+v,0)/n)+'%','Case accuracy')+metric(solved+'/'+(2*n),'Fully solved')}</div>
+ <details><summary>Results by topic and attempt</summary>
+ ${[...topics].map(([name,x])=>`<div class="between pyq-breakdown"><b>${name}</b><span>${x.cases}/${5*x.count} cases</span></div>`).join('')}
+ ${list.map(a=>button('attempt-review:'+state.coding.history.indexOf(a),`<span class="flex">${examScore(a)}/100 · ${displayAttempt(a)}<small>${a.ids.map(id=>practiceTopics[arenaById.get(id).skill]).join(' + ')}</small></span>${ic('chevron-right')}`,'linkrow')).join('')}</details>`:'<p>Practice your weakest topics under exam conditions. Preview your topics before the clock starts.</p>'}
+ </section>`
+}
+
 function paperReview(q,now=localDay()){
- const history=arenaRecord(q)?.history||[];
+ const history=[...(arenaRecord(q)?.history||[])];
+ for(const a of paperMocks()){
+  const i=a.ids.indexOf(q.id);
+  if(i>=0)history.push({submitted:a.submitted,result:a.results[i]})
+ }
+ history.sort((a,b)=>a.submitted-b.submitted);
  const miss=history.find(a=>questionScore(a.result)<50);
  if(!miss)return null;
  const schedule=reviewSchedule(history,now);
@@ -1131,7 +1209,7 @@ function paperReport(){
  <div class="between actions"><h2>PYQ performance</h2>${view==='progress'?button('pyq','Open PYQs','chip'):`<small>${s.submissions} submissions</small>`}</div>
  <div class="pyq-metrics">${metric(s.solved+'/'+s.total,'Solved')+metric(rate,'Latest case accuracy')+metric(s.attempted?s.firstPass+'/'+s.attempted:'—','First-try solves')+metric(s.recovered,'Solved after retry')}</div>
  ${daily.total?`<div class="note">Today · ${esc(topic.name)} · ${daily.solved}/${daily.total} assigned PYQs solved${daily.cases?' · '+daily.passed+'/'+daily.cases+' cases passed on attempted questions':''}</div>`:''}
- <p>${s.attempted?`Across ${s.attempted} attempted PYQ${s.attempted===1?'':'s'}, you passed ${s.firstCases}/${s.cases} cases on first attempts and ${s.passed}/${s.cases} on latest attempts. ${s.attempted-s.solved} to retry.`:'Submit a previous-year question to start tracking. Drafts and sample runs are excluded.'} Only PYQ submissions count here. Mock readiness is unchanged.</p>
+ <p>${s.attempted?`Across ${s.attempted} attempted PYQ${s.attempted===1?'':'s'}, you passed ${s.firstCases}/${s.cases} cases on first attempts and ${s.passed}/${s.cases} on latest attempts. ${s.attempted-s.solved} to retry.`:'Submit a previous-year question to start tracking. Drafts and sample runs are excluded.'} Only untimed PYQ submissions count here. Mock readiness is unchanged.</p>
  <details><summary>Results by topic</summary>${rows}</details>
  </section>`
 }
@@ -1166,6 +1244,7 @@ function previousPage(){
  <p>40 entries from Previous Year Coding Questions.pdf and 6 shift questions from TCS 2026 Solutions.pdf. Statements are restated for C++17. The input formats, edge cases and five hidden tests are for this portal. Year labels appear only where supplied.</p>
  ${focus.length?`<div class="actions"><b>Daily five · ${esc(lesson.name)}</b>${focus.map(q=>button('arena-question:'+q.id,esc(q.title)+' · '+arenaStatus(q),'chip')).join('')}</div>`:''}
  </section>
+ ${paperMockCard()}
  ${paperRevisionCard()}
  ${paperReport()}
  <div class="actions"><label class="flex">Find a question<input id="pyq-search" type="search" placeholder="Topic, title, Q number or year" value="${esc(search)}"></label>

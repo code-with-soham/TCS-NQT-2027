@@ -83,3 +83,33 @@ test('late PYQ reviews shift future dates and another partial restarts tomorrow'
  assert.deepEqual([...run('paperReviews(7)[0].schedule.dates')],[8,10,14]);
  assert.deepEqual({...run('paperImprovement(paperReviews(8))')},{due:1,mastered:0,reviews:2,passes:1,reviewed:1,before:0,after:3});
 });
+
+function timedBank(){
+ const run=spacedBank();
+ run('const papers=[],paperTopics=[],adaptiveBank=[];');
+ for(const name of ['adaptive','analysis','readiness','revision']){
+  run(fs.readFileSync(path.join(__dirname,'../compiler/'+name+'.js'),'utf8'))
+ }
+ return run
+}
+test('timed PYQs use the two lowest eligible skills and prefer unseen papers',()=>{
+ const run=timedBank();
+ assert.ok(run('validSelection(paperMockSelection())'));
+ run('submit(0,0,previousBank[36]);submit(0,2,previousBank[7]);submit(0,4,previousBank[2]);submit(0,1,previousBank[3]);const pick=paperMockSelection()');
+ assert.deepEqual([...run('pick.rates')],[20,40]);
+ assert.deepEqual([...run('pick.ids.map(id=>arenaById.get(id).skill)')],['numbers','maps']);
+ assert.ok(run('pick.ids.every(id=>!state.arena[id]&&arenaById.get(id).tests.length===5)'));
+ assert.ok(run('!validSelection({...pick,ids:[pick.ids[0],pick.ids[0]]})'));
+ assert.ok(run('!validSelection({...pick,ids:[pick.ids[0],arenaBank[0].id]})'));
+});
+test('timed PYQ misses feed the PYQ queue and next selection only',()=>{
+ const run=timedBank();
+ run(`const first=paperMockSelection();
+ state.coding={history:[{...first,submitted:Date.now(),results:[1,4].map(n=>({verdicts:Array.from({length:5},(_,i)=>i<n?'Passed':'Wrong answer')}))}]};`);
+ assert.equal(run('paperReviews().length'),2);
+ assert.equal(run('paperStats().attempted'),0);
+ assert.equal(run('revisionItems().length'),0);
+ assert.equal(run('assessCoding(state.coding)'),null);
+ assert.deepEqual([...run('paperMockSelection().rates')],[20,80]);
+ assert.ok(run('paperMockSelection().ids.every(id=>!first.ids.includes(id))'));
+});

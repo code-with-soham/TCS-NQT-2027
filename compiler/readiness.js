@@ -2,7 +2,7 @@
 
 // Rebuild scores from completed submissions. No additional local or cloud state.
 function assessCoding(coding,items=revisionItems(coding)){
- const recent=[...(coding?.history||[])].sort((a,b)=>b.submitted-a.submitted).slice(0,5);
+ const recent=(coding?.history||[]).filter(a=>a.mode!=='pyq').sort((a,b)=>b.submitted-a.submitted).slice(0,5);
  if(!recent.length)return null;
  const targetMinutes=37.5; // Two solutions plus 15 minutes to check the paper.
  let points=0,solved=0,minutes=0,pace=0;
@@ -32,7 +32,7 @@ function assessCoding(coding,items=revisionItems(coding)){
 // This works for existing backups as well as newly synced attempts.
 function readinessTrend(coding){
  if(!coding?.history.length)return [];
- const events=coding.history.map(a=>({a,time:a.submitted,label:attemptLabel(a)}));
+ const events=coding.history.filter(a=>a.mode!=='pyq').map(a=>({a,time:a.submitted,label:attemptLabel(a)}));
  const revisions={};
  for(const [id,rec] of Object.entries(coding.revisions||{})){
   revisions[id]={history:[...rec.history]};
@@ -49,6 +49,7 @@ function readinessTrend(coding){
  return trend
 }
 function readinessNext(m){
+ if(state.coding?.current?.mode==='pyq')return ['coding','Resume PYQ mock','This timed paper has a separate PYQ score.'];
  if(state.coding?.current)return ['coding','Resume mock','Finish your current timed paper to update this score.'];
  if(!m)return ['coding','Take a mock','Submit a 90-minute coding mock to get your first score.'];
  if(m.due)return ['smart','Start revision',m.due+' scheduled '+(m.due===1?'question is':'questions are')+' due. Pass all five hidden cases to advance.'];

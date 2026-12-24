@@ -4,7 +4,7 @@
 const reportMonday=day=>day-(date(day).getDay()+6)%7;
 function reportHistory(coding,start,end){
  const keep=a=>{const day=localDay(a.submitted);return day>=start&&day<=end};
- const history=(coding?.history||[]).filter(keep).sort((a,b)=>b.submitted-a.submitted);
+ const history=(coding?.history||[]).filter(a=>a.mode!=='pyq'&&keep(a)).sort((a,b)=>b.submitted-a.submitted);
  const revisions={};
  for(const [id,r] of Object.entries(coding?.revisions||{})){
   const selected=r.history.filter(keep);

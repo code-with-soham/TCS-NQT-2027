@@ -86,7 +86,7 @@ function baseStudyPlan(ranking,first=today(),options={}){
    group.push({...t,day:i});free.delete(t)
   }
  }
- const history=coding?.history||[];
+ const history=(coding?.history||[]).filter(a=>a.mode!=='pyq');
  const taken=new Map();
  for(const a of history){
   const stamp=localDay(a.submitted);
@@ -116,7 +116,7 @@ function baseStudyPlan(ranking,first=today(),options={}){
    if(left>7)policy.cadence=coach.cadence
   }
   const attempt=taken.get(at)||(i===first&&now<0?taken.get(now):null);
-  const active=i===first&&coding?.current;
+  const active=i===first&&coding?.current?.mode!=='pyq'&&coding?.current;
   const reviews=forecast.rows(at,i===first);
   d.weekly=recurring(at);
   d.override=i===first&&Number.isInteger(options.minutes);

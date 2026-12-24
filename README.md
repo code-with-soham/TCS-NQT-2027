@@ -155,3 +155,9 @@ Deploy the entire `sync-api/` folder as the separate Vercel project. Both functi
 A graded PYQ below 5/5 schedules reviews on local calendar days 1, 3 and 7 after the miss. Today shows due questions separately from the daily five. Pass all five when due to advance. Early passes leave the date unchanged, a late pass shifts later dates and any miss restarts the sequence. Three scheduled passes mark a question mastered.
 
 Progress compares the first miss with the latest scheduled review for each reviewed PYQ. Same-day practice passes do not replace a failed review. The queue and report rebuild from existing synced Arena history.
+
+### Adaptive PYQ mock
+
+Open Previous-year coding or Progress and choose Preview mock. Two different core skills are selected from the PDF bank using the last five graded results per skill across Arena, mocks and revision, weighted toward recent attempts. New topics fill gaps before perfect scores. Optional DP is excluded. Unseen problems come first, then the least recently tried.
+
+The timed editor saves both drafts against one 90-minute deadline. Each of ten portal test cases is worth 10 points. Timed PYQ results have their own history, topic scores and accuracy. They feed Smart PYQ Revision without changing standard readiness or untimed practice totals.

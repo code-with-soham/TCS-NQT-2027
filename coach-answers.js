@@ -18,7 +18,7 @@ function coachAttempts(state){
   if(q)all.push({id,source,submitted,result,code,question,q,key:id+'@'+submitted,passed:questionScore(result)/10})
  }
  for(const a of state.coding?.history||[])a.results.forEach((r,i)=>
-  push(questionId(a,i),a.fullExam?'Full exam':'Mock',a.submitted,r,a.drafts[i].code,i+1));
+  push(questionId(a,i),a.fullExam?'Full exam':a.mode==='pyq'?'PYQ mock':'Mock',a.submitted,r,a.drafts[i].code,i+1));
  for(const [source,records] of [['Revision',state.coding?.revisions],['Arena',state.arena]]){
   for(const [id,rec] of Object.entries(records||{}))
    for(const a of rec.history)push(id,source,a.submitted,a.result,a.code)

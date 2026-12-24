@@ -31,7 +31,7 @@ function examTime(a){
 }
 function mockBanner(){
  const a=state.coding.current;
- return `<div class="mock-banner between"><b class="row">${ic('timer')}${a.fullExam?'Exam · '+(a.fullExam.section+1)+'/5':a.mode==='adaptive'?'Adaptive mock':'Coding mock'} <span data-exam-clock>${a.submitted?'Submitted':examTime(a)}</span></b>${button('coding',a.submitted?'View grading':'Resume mock','chip')}</div>`
+ return `<div class="mock-banner between"><b class="row">${ic('timer')}${a.fullExam?'Exam · '+(a.fullExam.section+1)+'/5':a.mode==='pyq'?'PYQ mock':a.mode==='adaptive'?'Adaptive mock':'Coding mock'} <span data-exam-clock>${a.submitted?'Submitted':examTime(a)}</span></b>${button('coding',a.submitted?'View grading':'Resume mock','chip')}</div>`
 }
 function mockTick(){
  const a=state.coding?.current;if(!a||a.submitted)return;
@@ -53,9 +53,9 @@ function displayAttempt(a){
  return new Date(a.fullExam?.started??a.start).toLocaleString('en-GB',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})
 }
 function codingHistory(){
- const list=state.coding?.history||[];
+ const list=(state.coding?.history||[]).map((a,i)=>({a,i})).filter(({a})=>a.mode!=='pyq');
  if(!list.length)return '<p>Completed attempts and mistakes will appear here.</p>';
- return `<div class="attempts">${list.map((a,i)=>{
+ return `<div class="attempts">${list.map(({a,i})=>{
   const pending=a.results.filter(r=>questionScore(r)<50&&!r.reviewed).length;
   return button('attempt-review:'+i,`<span class="flex">${attemptLabel(a)} · ${examScore(a)}/100<small>${a.mode==='adaptive'?a.ids.map(id=>revisionQuestion(id).level).join(' + ')+' · ':''}${displayAttempt(a)} · ${pending?pending+' to review':examScore(a)===100?'All passed':'Reviewed'}</small></span>${ic('chevron-right')}`,'linkrow')
  }).join('')}</div>`
@@ -76,6 +76,7 @@ function openCoding(adaptive=false){
    <button class="choice flex" data-act="coding" aria-pressed="${!adaptive}">Fixed paper</button>
    <button class="choice flex" data-act="adaptive" aria-pressed="${adaptive}">${ic('target',16)}Adaptive</button>
   </div>
+  ${button('pyq-mock','Adaptive PYQ mock · Previous-year questions','btn')}
   ${adaptive?adaptivePreview(selection):'<p>Choose a fixed paper or switch to Adaptive for two questions matched to your topic scores.</p>'}
   <div class="note flow"><b>Practice score · 100 points</b>
   <p>Each question has 5 hidden cases worth 10 points each. Samples are unscored. A blank or uncompilable answer earns zero for that question.</p></div>
@@ -121,7 +122,7 @@ function showQuestion(i){
  <div class="actions">${button('exam-question:'+(1-i),i?'Previous question':'Next question')+button('submit-exam','Submit both','btn primary')}</div>
  <small>Both drafts save automatically. Closing this window keeps the clock running.</small>`;
  const draft=a.drafts[i];
- modal(a.fullExam?(a.fullExam.form===1?'Original':'P'+pad(a.fullExam.form-1))+' · Coding 5/5':a.mode==='adaptive'?'Adaptive mock':'Coding mock · '+pad(a.paper+1),codingWorkspace({},nav+questionLevel(a,i),notes,actions,{title:q.title,prompt:q.prompt,cases:[q.sample],draft}));
+ modal(a.fullExam?(a.fullExam.form===1?'Original':'P'+pad(a.fullExam.form-1))+' · Coding 5/5':a.mode==='pyq'?'Adaptive PYQ mock':a.mode==='adaptive'?'Adaptive mock':'Coding mock · '+pad(a.paper+1),codingWorkspace({},nav+questionLevel(a,i),notes,actions,{title:q.title,prompt:q.prompt,cases:[q.sample],draft}));
  $('#dlgTitle').insertAdjacentHTML('afterend',`<b class="exam-clock row">${ic('timer',17)}<span data-exam-clock>${examTime(a)}</span></b>`);
  setupEditor()
 }
@@ -254,8 +255,7 @@ function reviewAttempt(i,codeOnly=false){
  <div><small>${displayAttempt(a)}</small><h3>${expired?'Time expired':'Submitted'} · ${Math.floor(seconds/60)}m ${seconds%60}s</h3></div>
  <strong class="accent">${examScore(a)}<small> / 100</small></strong></div>
  ${a.fullExam?button('attempt-review:'+i,'Back to exam report','chip'):''}
- ${readinessLink()}
- ${notebookButton()}
+ ${a.mode==='pyq'?button('pyq','PYQ results & revision','chip'):readinessLink()+notebookButton()}
  ${a.results.map((r,j)=>{
   const q=mockQuestion(a,j),d=a.drafts[j],score=questionScore(r);
   return `<section class="review-question flow">
@@ -267,10 +267,10 @@ function reviewAttempt(i,codeOnly=false){
    <details><summary>Question & submitted code</summary><div>${esc(q.prompt)}</div><pre>${esc(d.code)}</pre>
    ${d.note?`<small>Scratch notes</small><pre>${esc(d.note)}</pre>`:''}</details>
    <label>Review notes<textarea data-mistake="${i}:${j}" placeholder="What went wrong? How will you catch it next time?">${esc(r.note)}</textarea></label>
-   ${score<50?`<div class="actions between"><label class="row"><input type="checkbox" data-reviewed="${i}:${j}" ${r.reviewed?'checked':''}>Mistakes reviewed</label>${button('retry-question:'+questionId(a,j),ic('rotate-ccw',15)+'Retry question','chip')}</div>`:''}
+   ${score<50?`<div class="actions between"><label class="row"><input type="checkbox" data-reviewed="${i}:${j}" ${r.reviewed?'checked':''}>Mistakes reviewed</label>${button((a.mode==='pyq'?'arena-question:':'retry-question:')+questionId(a,j),ic('rotate-ccw',15)+'Retry question','chip')}</div>`:''}
   </section>`
  }).join('')}
- <div class="actions">${button('coding','All attempts')+button('topic-analysis','Weak topics')+(a.fullExam?button('simulator','Full exam papers','btn primary'):a.mode==='adaptive'?button('adaptive','Next adaptive mock','btn primary'):button('retake:'+a.paper,'Retake paper','btn primary'))}</div>`);
+ <div class="actions">${a.mode==='pyq'?button('pyq-mock','Next PYQ mock','btn primary'):button('coding','All attempts')+button('topic-analysis','Weak topics')+(a.fullExam?button('simulator','Full exam papers','btn primary'):a.mode==='adaptive'?button('adaptive','Next adaptive mock','btn primary'):button('retake:'+a.paper,'Retake paper','btn primary'))}</div>`);
  // Another attempt may finish in the background and shift history indices.
  $$('.review-question').forEach((section,j)=>{
   section.addEventListener('input',e=>{
@@ -288,6 +288,7 @@ document.addEventListener('click',e=>{
  switch(action){
   case 'coding':openCoding();break;
   case 'adaptive':openCoding(true);break;
+  case 'pyq-mock':openPaperMock();break;
   case 'begin-exam':startCoding({paper:Number($('#paper').value)});break;
   case 'exam-question':showQuestion(Number(value));break;
   case 'submit-exam':confirmCoding();break;

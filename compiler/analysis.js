@@ -10,6 +10,7 @@ function analyzeCoding(coding){
   row.events.push({id,kind,submitted,score:questionScore(result),result})
  }
  for(const a of [...(coding?.history||[])].reverse()){
+  if(a.mode==='pyq')continue;
   a.results.forEach((result,i)=>add(questionId(a,i),'Mock',a.submitted,result))
  }
  for(const [id,record] of Object.entries(coding?.revisions||{})){
