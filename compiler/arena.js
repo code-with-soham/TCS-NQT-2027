@@ -1,7 +1,7 @@
 'use strict';
 
 const practiceTopics={...codingTopics,arrays:'Arrays',search:'Binary search',dp:'Dynamic programming'};
-const arenaById=new Map(arenaBank.map(q=>[q.id,q]));
+const arenaById=new Map([...arenaBank,...(typeof arjunBank==='undefined'?[]:arjunBank)].map(q=>[q.id,q]));
 const arenaLevels=['Easy','Medium','Hard'];
 const arenaTime=q=>({Easy:20,Medium:30,Hard:45})[q.level];
 const arenaRecord=q=>state.arena?.[q.id];
@@ -118,6 +118,7 @@ function arenaPage(){
  <div class="arena-picks">${picks.map(({q,reason})=>button('arena-question:'+q.id,`<small>${reason}</small><b>${q.title}</b>
  <span>${practiceTopics[q.skill]}</span><span class="accent">${q.level} · ${arenaTime(q)} min ${ic('arrow-right',14)}</span>`,'arena-pick')).join('')}</div>`:topic?'<h3>All five topic questions passed.</h3>':'<h3>Every question passed. Try a timed mock.</h3>'}
  </section>
+ ${typeof arjunCard==='function'?arjunCard():''}
  <section class="card">
  <div class="pad flow"><div class="between"><h2>Question bank</h2>${button('arena-reset','Reset filters','chip')}</div>
  <div class="arena-filters"><input type="search" aria-label="Find a question" placeholder="Search questions…" data-arena-filter="search" value="${esc(arenaFilters.search)}">
@@ -223,7 +224,7 @@ async function gradeArena(){
   if(visible()){
    const score=questionScore(result);
    const daily=foundationById.has(id)&&view!=='pyq';
-   const next=daily?topicNext(id):q.no?previousNext(q):
+   const next=q.course?null:daily?topicNext(id):q.no?previousNext(q):
     rankArena(topicRanking).find(row=>row.q.id!==id&&arenaScore(row.q)!==50);
    modal('Arena result',`<div class="flow" id="arena-result">
     <div class="between"><h3>${q.title}</h3><h2 class="${score===50?'green':'accent'}">${score}/50</h2></div>

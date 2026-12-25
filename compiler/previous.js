@@ -1070,6 +1070,7 @@ function paperMocks(){
 function paperMockSelection(){
  const events=analyzeCoding(state.coding).flatMap(row=>row.events);
  for(const [id,record] of Object.entries(state.arena||{})){
+  if(arenaById.get(id)?.course)continue;
   for(const e of record.history)events.push({id,submitted:e.submitted,score:questionScore(e.result)})
  }
  for(const a of paperMocks())a.ids.forEach((id,i)=>events.push({id,submitted:a.submitted,score:questionScore(a.results[i])}));
