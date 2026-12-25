@@ -187,11 +187,13 @@ for(const topic of foundationTopics)topic.ids.forEach((id,i)=>{
 function topicSteps(topic){
  return topic.ids.map((id,i)=>{
   const q=arenaById.get(id),score=arenaScore(q);
-  return {kind:'arena',id,pyq:!!q.no,title:q.title,min:arenaTime(q),complete:score===50,action:'arena-question:'+id,
-   detail:'Q'+(i+1)+' · '+(q.no?'PYQ · '+previousLabel(q):topic.name)+' · '+q.level+(score===null?'':' · '+score/10+'/5 tests')}
+  const arjun=typeof arjunLabel==='function'?arjunLabel(id):'';
+  return {kind:'arena',id,pyq:!!q.no,arjun,title:q.title,min:arenaTime(q),complete:score===50,action:'arena-question:'+id,
+   detail:'Q'+(i+1)+' · '+(arjun?arjun+' · ':'')+(q.no?'PYQ · '+previousLabel(q):topic.name)+' · '+q.level+(score===null?'':' · '+score/10+'/5 tests')}
  })
 }
 function applyFoundations(schedule,weekly){
+ if(typeof assignArjunLessons==='function')assignArjunLessons();
  const order=[...foundationTopics];
  let pos=0;
  for(const d of schedule.slice(1)){
@@ -221,14 +223,16 @@ function applyFoundations(schedule,weekly){
 function topicPanel(d){
  const t=d.topic;
  const papers=d.topicSet.filter(s=>s.pyq);
+ const arjun=d.topicSet.filter(s=>s.arjun);
  const count=d.topicSet.filter(s=>s.complete).length;
  const extras=d.topicSet.filter(s=>!d.run.includes(s));
  return `<div class="plan-summary foundation">
  <div class="between actions"><b>${count}/5 solved · ${t.name}</b>${button('topics','Choose topic','chip')}</div>
- <p>${papers.length?`${papers.length} previous-year ${papers.length===1?'question':'questions'} in your five · ${papers.filter(s=>s.complete).length}/${papers.length} PYQs solved`:'Five focused exercises. No matching PYQ in your bank for this technique.'}</p>
+ <p>${arjun.length?arjun.filter(s=>s.complete).length+'/'+arjun.length+' Arjun solved · ':''}${papers.length?papers.filter(s=>s.complete).length+'/'+papers.length+' PDF PYQs solved':'Five focused exercises'}${papers.some(s=>s.arjun)?' · Shared questions use one slot':''}</p>
  <details><summary>Study · ${t.name}</summary>${topicLesson(t)}</details>
  ${lessonPrevious(t)}
- ${extras.length?`<details><summary>More on this topic · ${extras.length} outside your time budget</summary>${extras.map(s=>button(s.action,(s.pyq?'PYQ · ':'')+s.title+' · '+s.min+' min','linkrow')).join('')}</details>`:''}
+ ${extras.length?`<details><summary>More on this topic · ${extras.length} outside your time budget</summary>${extras.map(s=>button(s.action,(s.arjun?s.arjun+' · ':s.pyq?'PYQ · ':'')+s.title+' · '+s.min+' min','linkrow')).join('')}</details>`:''}
+ ${arjun.length?button('profile','Arjun performance','chip'):''}
  <div class="actions">${button('pyq','PYQ performance','chip')+button('smart','Review past mistakes','chip')+weeklyButton()}</div>
  </div>`
 }

@@ -1112,6 +1112,68 @@ const arjunReview={
  62:['Cost to reach step N+1','Read n, one-step cost A, two-step cost B and a binary string. Start at zero. Landing on a marked step moves you back one. Minimize cost to reach n+1.',
   'For n=4, A=3, B=5 and 0100, even ignoring the penalty, five steps cost at least 13. The sample says eight. The reference uses step-cost DP.']
 };
+// Shared exercises have one history regardless of where the student opened them.
+// #36 shares #2. #46 is a daily task without a five-case judge.
+const arjunNumbers=new Map(arjunBank.filter(q=>q.course<=47).map(q=>[q.id,q.course]));
+for(const [no,[id]] of Object.entries(arjunLinks)){
+ if(id!=='daily')arjunNumbers.set(id,Number(no));
+}
+function arjunLabel(id){
+ const no=arjunNumbers.get(id);
+ return no?'Arjun · '+(no===47?'Accenture':'TCS')+' #'+(no===2?'2/36':no):'';
+}
+
+// One-based slots in the existing lessons. Only replace unstarted practice,
+// never the PDF assignments. Broad skill tags alone mix unrelated techniques.
+const arjunSlots={
+ 0:[[1,14],[2,5]],                // arrays, #1 already occupies slot 4
+ 1:[[1,38],[4,4]],                // strings
+ 2:[[1,23],[3,22]],               // arithmetic, #19 already occupies slot 4
+ 4:[[3,13]],                      // primes
+ 5:[[1,3],[3,28],[5,35]],         // sorting and merging
+ 6:[[1,44]],                      // frequency maps, #29 already occupies slot 3
+ 8:[[1,37],[3,2],[4,12]],         // first occurrences, complements, missing keys
+ 9:[[3,47]],                      // left/right sums, Accenture fallback
+ 12:[[1,6],[2,27]],               // matrices
+ 13:[[1,16],[4,11]]               // greedy costs, #18 already occupies slot 2
+};
+const originalLessonIds=foundationTopics.map(t=>[...t.ids]);
+function assignArjunLessons(){
+ foundationById.clear();
+ for(const t of foundationTopics){
+  t.ids=[...originalLessonIds[t.index]];
+  for(const [slot,no] of arjunSlots[t.index]||[]){
+   const id='ar-kn-'+String(no).padStart(2,'0');
+   if(arjunNumbers.get(id)===no&&!state.arena?.[t.ids[slot-1]])t.ids[slot-1]=id;
+  }
+  for(const id of t.ids)foundationById.set(id,t);
+ }
+}
+function arjunReport(){
+ const questions=[...arjunNumbers.keys()].map(id=>arenaById.get(id));
+ const tcs=questions.filter(q=>arjunNumbers.get(q.id)<=46);
+ const s=paperStats(questions);
+ const topic=studyPlan[today()]?.topic;
+ const daily=paperStats(questions.filter(q=>topic?.ids.includes(q.id)));
+ const metric=(value,label)=>`<div><b>${value}</b><small>${label}</small></div>`;
+ const row=(label,list)=>{
+  const stats=paperStats(list);
+  const retry=list.find(q=>arenaScore(q)!==null&&arenaScore(q)<50);
+  return `<div class="between actions pyq-breakdown"><div><b>${esc(label)}</b>
+   <small>${stats.solved}/${stats.total} solved · ${stats.attempted} attempted${stats.cases?' · '+stats.passed+'/'+stats.cases+' cases':''}</small></div>
+   ${retry?button('arena-question:'+retry.id,'Retry '+esc(retry.title),'chip'):''}</div>`;
+ };
+ const prime=days[25].tasks.find(t=>t.key);
+ return `<section class="card pad flow pyq-report">
+ <div class="between actions"><h2>Arjun Series performance</h2>${button('arena','Open Arena','chip')}</div>
+ <div class="pyq-metrics">${metric(s.solved+'/'+s.total,'Solved')+metric(s.accuracy===null?'—':s.accuracy+'%','Latest case accuracy')+metric(s.attempted?s.firstPass+'/'+s.attempted:'—','First-try solves')+metric(s.recovered,'Solved after retry')}</div>
+ ${daily.total?`<div class="note">Today · ${esc(topic.name)} · ${daily.solved}/${daily.total} Arjun solved</div>`:''}
+ <p>${s.submissions} submissions · ${s.attempted-s.solved} to retry. Shared questions count once, including earlier Arena submissions. Drafts, sample runs, mocks and Infosys are excluded.</p>
+ ${row('TCS NQT',tcs)}${row('Accenture',questions.filter(q=>!tcs.includes(q)))}
+ <details><summary>Results by topic</summary>${[...new Set(questions.map(q=>q.skill))].map(skill=>row(practiceTopics[skill],questions.filter(q=>q.skill===skill))).join('')}</details>
+ <small>TCS #46 · Prime factors · ${done(prime)?'Completed':'Pending'} · Daily task tracked separately from graded scores</small>
+ </section>`;
+}
 function arjunCard(){
  const rows=new Map(arjunBank.map(q=>[q.course,[q.id,q.title,'']]));
  for(const [key,value] of Object.entries(arjunLinks))rows.set(Number(key),value);

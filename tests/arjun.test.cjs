@@ -5,12 +5,58 @@ function planner(){
  const context=vm.createContext({document:{addEventListener(){}},done:()=>false,esc:String,
   button:(action,label)=>'<button data-action="'+action+'">'+label+'</button>'});
  const run=s=>vm.runInContext(s,context);
- for(const file of ['curriculum',...['cases','backlog','topic-drills','arena-bank','foundations','previous','arjun','arena'].map(f=>'compiler/'+f),'sync-merge']){
+ for(const file of ['curriculum',...['cases','backlog','topic-drills','arena-bank','foundations','previous','arjun','arena','planner'].map(f=>'compiler/'+f),'sync-merge']){
   run(fs.readFileSync(path.resolve(__dirname,'..',file+'.js'),'utf8'));
  }
  run('const state={arena:{}}');
+ run(`function plan(){
+  const timetable=Array.from({length:20},(_,index)=>({index,left:22-index,available:index===3?0:index===2?40:180,tasks:[],policy:{}}));
+  applyFoundations(timetable,{});
+  return timetable;
+ }`);
  return run;
 }
+test('topic swaps carry five distinct exercises, with TCS first and no Infosys or unrelated window questions',()=>{
+ const run=planner();
+ run('state.topicDays={1:8};const timetable=plan(), lessons=timetable.filter(d=>d.topic)');
+ assert.equal(run('lessons.length'),14);
+ assert.equal(run('new Set(lessons.flatMap(d=>d.topic.ids)).size'),70);
+ assert.equal(run('foundationById.size'),70);
+ assert.equal(run('lessons.every(d=>d.topicSet.length===5&&plannedMinutes(d)<=d.budget)'),true);
+ assert.equal(run('timetable[3].topic'),undefined);
+ assert.equal(run('timetable[2].run.length'),2);
+ assert.equal(run('timetable[1].topicSet[0].arjun'),'Arjun · TCS #37');
+ assert.equal(run('topicNext("ar-kn-37").q.id'),'ar-pyq-23');
+ assert.equal(run('lessons.every(d=>lessonPapers(d.topic).length===dailyPapers[d.topic.index].length)'),true);
+ assert.equal(run('lessons.flatMap(d=>d.topicSet).filter(s=>s.arjun).length'),23);
+ assert.equal(run('lessons.flatMap(d=>d.topicSet).some(s=>arenaById.get(s.id).course>=48)'),false);
+ assert.equal(run('lessons.filter(d=>[3,7,10,11].includes(d.topic.index)).every(d=>!d.topicSet.some(s=>s.arjun))'),true);
+});
+test('previous drafts and graded practice retain their slots, Arjun submissions do not reshuffle the five',()=>{
+ const run=planner();
+ run(`state.arena['ar-array-01']={draft:{code:'keep'},history:[]};
+  const initial=plan()[1].topicSet.map(s=>s.id);
+  state.arena['ar-kn-05']={draft:{code:'also keep'},history:[{result:{verdicts:Array(5).fill('Passed')}}]};
+  function questionScore(r){return r.verdicts.filter(v=>v==='Passed').length*10}
+ `);
+ assert.equal(run('initial[0]'),'ar-array-01');
+ assert.equal(run('initial[1]'),'ar-kn-05');
+ assert.equal(run('plan()[1].topicSet.map(s=>s.id).join()===initial.join()'),true);
+ assert.equal(run('plan()[1].topicSet[1].complete'),true);
+ assert.equal(run('state.arena["ar-array-01"].draft.code'),'keep');
+});
+test('Arjun reporting counts retries and shared IDs once, excludes drafts and Infosys',()=>{
+ const run=planner();
+ run(`const studyPlan=plan(),today=()=>1;
+ function questionScore(r){return r.score}
+ const grade=(...scores)=>({history:scores.map(score=>({result:{score}}))});
+ state.arena={'ar-array-04':grade(20,50),'ar-kn-02':grade(40),'ar-kn-48':grade(50),
+  'ar-kn-47':grade(50),'ar-kn-05':grade(),'ar-pyq-03':grade(50)};
+ `);
+ const html=run('arjunReport()');
+ for(const label of ['2/45','93%','1/3','4 submissions · 1 to retry','1/3 Arjun solved','Retry Two Sum','1/44 solved'])assert.ok(html.includes(label),label);
+ assert.equal(run('paperStats().attempted'),1);
+});
 test('every course number resolves once, reusing original exercises without changing scheduled banks',()=>{
  const run=planner();
  const numbers=run('[...arjunBank.map(q=>q.course),36,...Object.keys(arjunLinks).map(Number),...Object.keys(arjunReview).map(Number)]');

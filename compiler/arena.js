@@ -102,7 +102,7 @@ const arenaFilters={topic:'',level:'',status:'',search:'',limit:20};
 function arenaPage(){
  const ranked=rankArena(topicRanking);
  const topic=studyPlan[today()].topic;
- const picks=topic?topic.ids.map(id=>arenaById.get(id)).filter(q=>arenaScore(q)!==50).slice(0,3).map(q=>({q,reason:(q.no?'PYQ · ':'')+topic.name})):arenaPicks(ranked);
+ const picks=topic?topic.ids.map(id=>arenaById.get(id)).filter(q=>arenaScore(q)!==50).slice(0,3).map(q=>({q,reason:(typeof arjunLabel==='function'&&arjunLabel(q.id)?arjunLabel(q.id)+' · ':q.no?'PYQ · ':'')+topic.name})):arenaPicks(ranked);
  const count=status=>arenaBank.filter(q=>arenaStatus(q)===status).length;
  const solved=count('Solved');
  const options=(name,placeholder,choices)=>`<select aria-label="${placeholder}" data-arena-filter="${name}">
@@ -168,7 +168,7 @@ function openArena(id){
  if(studyPlan[today()].run.some(t=>t.id===id))rec.day=today();
  mockSave();
  const intro=`<div class="between actions" id="arena-editor" data-id="${id}">
- <span class="badge">${q.level} · ${foundationById.get(id)?.name||practiceTopics[q.skill]}</span>${q.no?button('pyq','Previous-year list','chip'):arenaButton()}</div>
+ <span class="badge">${typeof arjunLabel==="function"&&arjunLabel(id)?arjunLabel(id)+" · ":""}${q.level} · ${foundationById.get(id)?.name||practiceTopics[q.skill]}</span>${q.no?button('pyq','Previous-year list','chip'):arenaButton()}</div>
  ${q.no?`<small>${previousLabel(q)} · ${q.shift?'TCS 2026 Solutions':'Previous Year Coding Questions'} · Portal test format</small>`:''}
  ${q.no?paperReviewNotice(q):''}
  ${taskTimer(arenaTime(q))}
@@ -224,7 +224,7 @@ async function gradeArena(){
   if(visible()){
    const score=questionScore(result);
    const daily=foundationById.has(id)&&view!=='pyq';
-   const next=q.course?null:daily?topicNext(id):q.no?previousNext(q):
+   const next=daily?topicNext(id):q.course?null:q.no?previousNext(q):
     rankArena(topicRanking).find(row=>row.q.id!==id&&arenaScore(row.q)!==50);
    modal('Arena result',`<div class="flow" id="arena-result">
     <div class="between"><h3>${q.title}</h3><h2 class="${score===50?'green':'accent'}">${score}/50</h2></div>
