@@ -119,6 +119,7 @@ function dashboard(){
  ${button('coach',ic('chat',17)+'Study chat','btn')}</div>
  </section>
  <div class="grid"><div class="flow">
+ ${day===today()&&typeof arjunRevisionCard==='function'?arjunRevisionCard(true):''}
  ${day===today()?paperRevisionCard(true):''}
  ${d.archive&&!d.topic?dailyReviewBlock(day,items,dailyReviews(day,items)):''}
  <section class="card"><div class="cardhead">
@@ -249,7 +250,7 @@ function progress(){
  const notes=days.flatMap((d,i)=>state.notes[i]?[`<details><summary>Day ${i+1} · ${d.name}</summary><pre>${esc(state.notes[i])}</pre>${button('day:'+i,'Open day','chip')}</details>`]:[]);
  return heading('Progress',button('settings',ic('database-backup')+'Backup'))+`<div class="stats">
  ${stat('Days studied',dayCount+' / 45')+stat('Coding tasks complete',completed.filter(t=>t.type===0).length+' / '+studyTasks.filter(t=>t.type===0).length)+stat('Aptitude questions logged',examAnswers+tasks.reduce((n,t)=>n+(+data(t).attempts||0),0))}</div>
- <div class="grid"><div class="flow">${typeof arjunReport==='function'?arjunReport():''}${paperMockCard()}${paperReport()}${paperRevisionCard()}${reportCard()}${readinessCard()}${topicCard()}<section class="card pad flow"><h2>Completion by section</h2><small>${coreDays} of 45 complete course checklists, including optional work</small>${breakdown}</section>
+ <div class="grid"><div class="flow">${typeof arjunReport==='function'?arjunReport():''}${typeof arjunRevisionCard==='function'?arjunRevisionCard():''}${paperMockCard()}${paperReport()}${paperRevisionCard()}${reportCard()}${readinessCard()}${topicCard()}<section class="card pad flow"><h2>Completion by section</h2><small>${coreDays} of 45 complete course checklists, including optional work</small>${breakdown}</section>
  <section class="card pad flow"><div class="between"><h2>Coding mocks</h2>${button('coding','Open mocks','chip')}</div>${codingHistory()}</section>
  <section class="card pad flow"><div class="between"><h2>Full exam reports</h2>${button('simulator','Open simulator','chip')}</div>${fullHistory()}</section>
  <section class="card pad flow"><div class="between"><h2>Manual mock results</h2>${button('mock','Log mock','chip')}</div>${historyRows()}</section>

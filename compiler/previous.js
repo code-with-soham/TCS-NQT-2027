@@ -1161,16 +1161,17 @@ function paperImprovement(items){
   reviews:sum(items,'reviews'),passes:sum(items,'passes'),reviewed:reviewed.length,
   before:sum(reviewed,'baseline'),after:sum(reviewed,'latest')}
 }
-function paperReviewRow(x){
+function paperReviewRow(x,label=''){
  const {q,baseline,latest,schedule}=x;
  return `<div class="pyq-breakdown">
- <div class="between actions"><b class="flex">${esc(q.title)}</b>
+ <div class="between actions"><b class="flex">${esc(q.title)}${label?'<small>'+esc(label)+'</small>':''}</b>
  ${button('arena-question:'+q.id,schedule.ready?'Review now':'Practice',schedule.ready?'btn primary':'chip')}</div>
  <small>First miss · ${baseline}/5 · ${latest===null?'Awaiting first review':'Latest review · '+latest+'/5'}</small>
  ${scheduleDetails(x)}</div>`
 }
 function paperRevisionCard(compact=false){
- const items=paperReviews();
+ // Today shows shared exercises in the Arjun card. Full reports retain both memberships.
+ const items=paperReviews().filter(x=>!compact||typeof arjunRevisionCard!=='function'||!arjunNumbers.has(x.q.id));
  if(compact&&!items.some(x=>!x.mastered))return '';
  const s=paperImprovement(items);
  const due=items.filter(x=>x.schedule.ready),other=items.filter(x=>!x.schedule.ready);
@@ -1184,15 +1185,18 @@ function paperRevisionCard(compact=false){
  return `<section class="card pad flow pyq-revision">
  <div class="between actions"><h2>Smart PYQ Revision</h2>${compact?button('pyq','All reviews','chip'):''}</div>
  ${compact?`<small>${s.due} due · Separate from your daily five${!s.due?' · '+dueLabel(items[0]):''}</small>`:items.length?stats:''}
- ${due.slice(0,2).map(paperReviewRow).join('')}
- ${due.length>2?`<details><summary>${due.length-2} more due</summary>${due.slice(2).map(paperReviewRow).join('')}</details>`:''}
- ${!compact&&other.length?`<details><summary>Upcoming and mastered · ${other.length}</summary>${other.map(paperReviewRow).join('')}</details>`:''}
+ ${due.slice(0,2).map(x=>paperReviewRow(x)).join('')}
+ ${due.length>2?`<details><summary>${due.length-2} more due</summary>${due.slice(2).map(x=>paperReviewRow(x)).join('')}</details>`:''}
+ ${!compact&&other.length?`<details><summary>Upcoming and mastered · ${other.length}</summary>${other.map(x=>paperReviewRow(x)).join('')}</details>`:''}
  ${compact?'':`<small>${reviewRules} Only scheduled PYQ reviews count toward improvement.</small>`}
  </section>`
 }
 function paperReviewNotice(q){
+ const arjun=typeof arjunNumbers!=='undefined'&&arjunNumbers.has(q.id);
+ if(!arjun&&!q.no)return '';
  const x=paperReview(q);
- return x?`<div class="note">Smart PYQ Revision ${scheduleDetails(x)}</div>`:''
+ const title=arjun?'Smart Arjun Series Revision'+(q.no?' · Shared PYQ':''):'Smart PYQ Revision';
+ return x?`<div class="note">${title} ${scheduleDetails(x)}</div>`:''
 }
 function paperReport(){
  const s=paperStats();

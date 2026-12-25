@@ -1123,6 +1123,39 @@ function arjunLabel(id){
  return no?'Arjun · '+(no===47?'Accenture':'TCS')+' #'+(no===2?'2/36':no):'';
 }
 
+// Rebuild from the existing graded timeline. Shared PDF exercises have one
+// schedule, including any graded PYQ mock attempts, across both collections.
+function arjunReviews(now=localDay()){
+ return Array.from(arjunNumbers.keys(),id=>paperReview(arenaById.get(id),now))
+  .filter(Boolean).sort((a,b)=>(a.schedule.due??Infinity)-(b.schedule.due??Infinity)||
+   arjunNumbers.get(a.q.id)-arjunNumbers.get(b.q.id));
+}
+function arjunRevisionCard(compact=false){
+ const items=arjunReviews();
+ const due=items.filter(x=>x.schedule.ready);
+ const upcoming=items.filter(x=>!x.schedule.ready&&!x.mastered);
+ const mastered=items.filter(x=>x.mastered);
+ if(compact&&!due.length&&!upcoming.length)return '';
+ const s=paperImprovement(items),delta=s.after-s.before;
+ const row=x=>paperReviewRow(x,arjunLabel(x.q.id));
+ const fold=(label,list)=>list.length?
+  `<details><summary>${label} · ${list.length}</summary>${list.map(row).join('')}</details>`:'';
+ const stats=`<div class="pyq-metrics">
+  <div><b>${s.due}</b><small>Due now</small></div>
+  <div><b>${s.mastered}/${items.length}</b><small>Mastered</small></div>
+  <div><b>${s.reviews?s.passes+'/'+s.reviews:'—'}</b><small>Reviews passed</small></div>
+  <div><b>${s.reviewed?(delta>0?'+':'')+delta:'—'}</b><small>Change in cases passed</small></div></div>
+  <p>${s.reviewed?`First miss · ${s.before}/${s.reviewed*5} cases. Latest scheduled review · ${s.after}/${s.reviewed*5} cases on the same questions.`:
+   'Scores below 5/5 start a review schedule. Your first scheduled retry will show your improvement.'}</p>`;
+ return `<section class="card pad flow pyq-revision">
+  <div class="between actions"><h2>Smart Arjun Series Revision</h2>${compact?button('profile','All Arjun reviews','chip'):''}</div>
+  ${compact?`<small>${s.due} due · Separate from your daily five${!due.length?' · '+dueLabel(upcoming[0]):''}</small>`:items.length?stats:'<p>No missed Arjun questions yet. Graded scores below 5/5 return here automatically.</p>'}
+  ${due.slice(0,2).map(row).join('')}${fold('More due',due.slice(2))}
+  ${compact?'':fold('Upcoming',upcoming)+fold('Mastered',mastered)+
+   `<small>${reviewRules} Only scheduled reviews count toward improvement. Shared PDF questions include PYQ mock results. Infosys and ungraded tasks are excluded.</small>`}
+ </section>`;
+}
+
 // One-based slots in the existing lessons. Only replace unstarted practice,
 // never the PDF assignments. Broad skill tags alone mix unrelated techniques.
 const arjunSlots={

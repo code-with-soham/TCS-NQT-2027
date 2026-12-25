@@ -16,6 +16,61 @@ function planner(){
  }`);
  return run;
 }
+function spacedArjun(){
+ const run=planner();
+ run(fs.readFileSync(path.resolve(__dirname,'../compiler/spacing.js'),'utf8'));
+ run(`const iso=d=>d,dayNo=d=>Math.round((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-Date.UTC(2026,11,23))/86400000);
+ const date=i=>new Date(2026,11,23+i),fmt=d=>d.toDateString(),ic=()=>'';
+ const score=n=>({verdicts:Array.from({length:5},(_,i)=>i<n?'Passed':'Wrong answer')});
+ function questionScore(r){return r.verdicts.filter(v=>v==='Passed').length*10}
+ function submit(day,n,id='ar-kn-02'){
+  (state.arena[id]??={history:[]}).history.push({submitted:+date(day),result:score(n)});
+ }
+ Date.now=()=>+date(1);
+ `);
+ return run;
+}
+test('Arjun reviews rebuild on days 1, 3 and 7 and only count scheduled passes',()=>{
+ const run=spacedArjun();
+ run("submit(0,4);submit(0,5);submit(0,5,'ar-kn-05');submit(0,0,'ar-kn-48');submit(0,1,'ar-pyq-03');state.arena['ar-kn-06']={history:[]}");
+ assert.equal(run('arjunReviews(0).length'),1);
+ assert.deepEqual([...run('arjunReviews(0)[0].schedule.dates')],[1,3,7]);
+ assert.equal(run('arjunReviews(0)[0].schedule.ready'),false);
+ assert.equal(run('arjunReviews(1)[0].latest'),null);
+ assert.match(run('arjunRevisionCard(true)'),/Review now/);
+ assert.equal(run("paperReviewNotice(arenaById.get('ar-kn-48'))"),'');
+ run('submit(1,5);submit(1,5);submit(2,5)');
+ assert.equal(run('arjunReviews(2)[0].schedule.due'),3);
+ run('submit(3,5)');
+ assert.equal(run('arjunReviews(3)[0].schedule.due'),7);
+ run('submit(7,5)');
+ assert.deepEqual({...run('paperImprovement(arjunReviews(7))')},{due:0,mastered:1,reviews:3,passes:3,reviewed:1,before:4,after:5});
+ assert.equal(run('arjunRevisionCard(true)'),'');
+ assert.match(run('arjunRevisionCard()'),/Latest scheduled review · 5\/5/);
+ run('submit(9,1)');
+ assert.equal(run('arjunReviews(10)[0].schedule.ready'),true);
+});
+test('overdue Accenture review shifts remaining days and a partial result restarts tomorrow',()=>{
+ const run=spacedArjun();
+ run("submit(0,0,'ar-kn-47');submit(4,5,'ar-kn-47')");
+ assert.equal(run('arjunReviews(4)[0].schedule.due'),6);
+ run("submit(6,3,'ar-kn-47')");
+ assert.deepEqual([...run('arjunReviews(6)[0].schedule.dates')],[7,9,13]);
+ assert.deepEqual({...run('paperImprovement(arjunReviews(7))')},{due:1,mastered:0,reviews:2,passes:1,reviewed:1,before:0,after:3});
+});
+test('shared PYQ mock misses have one Today reminder and one history across both reports',()=>{
+ const run=spacedArjun();
+ run(`state.coding={history:[{mode:'pyq',ids:['ar-pyq-45','ar-pyq-46'],results:[score(2),score(5)],submitted:+date(0)}]};
+ const before=JSON.stringify(state)`);
+ const today=run('arjunRevisionCard(true)+paperRevisionCard(true)');
+ assert.equal(today.match(/arena-question:ar-pyq-45/g)?.length,1);
+ assert.match(run('paperRevisionCard()'),/Parking fee validation/);
+ assert.match(run("paperReviewNotice(arenaById.get('ar-pyq-45'))"),/Shared PYQ/);
+ assert.equal(run('before===JSON.stringify(state)'),true);
+ run("submit(1,5,'ar-pyq-45')");
+ assert.equal(run('arjunReviews()[0].schedule.due'),3);
+ assert.equal(run('paperReviews()[0].schedule.due'),3);
+});
 test('topic swaps carry five distinct exercises, with TCS first and no Infosys or unrelated window questions',()=>{
  const run=planner();
  run('state.topicDays={1:8};const timetable=plan(), lessons=timetable.filter(d=>d.topic)');
